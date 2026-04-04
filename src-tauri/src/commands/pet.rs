@@ -19,6 +19,9 @@ pub struct Pet {
     pub chat_count: i64,
     pub journal_days: i64,
     pub last_journal_date: Option<String>,
+    pub last_todo_date: Option<String>,
+    pub last_note_date: Option<String>,
+    pub last_crm_date: Option<String>,
     pub created_at: String,
 }
 

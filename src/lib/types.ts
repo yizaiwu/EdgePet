@@ -15,8 +15,9 @@ export interface Pet {
   evo_progress: number;
   chat_count: number;
   journal_days: number;
-  last_journal_date: string | null;
-  created_at: string;
+  last_journal_date: string | null;  last_todo_date: string | null;
+  last_note_date: string | null;
+  last_crm_date: string | null;  created_at: string;
 }
 
 /** 可更新的 Pet 欄位（排除 id / species / created_at） */
