@@ -140,7 +140,7 @@ export default function App() {
 
         {/* 右欄：永遠顯示 */}
         <aside className="w-72 shrink-0 flex flex-col border-l border-gray-700 bg-gray-900 overflow-hidden">
-          <PetPanel pet={pet} />
+          <PetPanel pet={pet} cronTaskCount={cronTasks.filter(t => t.is_enabled).length} />
           <ChatWindow pet={pet} onPetUpdated={refetch} />
         </aside>
       </div>

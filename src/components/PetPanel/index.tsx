@@ -4,7 +4,12 @@ import { calcEvoProgress, nextRarityLabel } from '../../lib/evolution';
 import { checkEvolution } from '../../lib/db';
 import SettingsModal from './SettingsModal';
 
-interface Props { pet: Pet | null; }
+const SPECIES_EMOJI: Record<string, string> = {
+  龍: '🐉', 貓: '🐱', 鳥: '🐦', 狐: '🦊', 兔: '🐰', 龜: '🐢',
+  狼: '🐺', 虎: '🐯', 熊: '🐻', 鳳凰: '🦅', 獨角獸: '🦄', 幽靈: '👻',
+};
+
+interface Props { pet: Pet | null; cronTaskCount?: number; }
 
 const RARITY_LABELS = ['★ 普通', '★★ 非凡', '★★★ 稀有', '★★★★ 史詩', '★★★★★ 傳說'];
 const RARITY_COLORS = [
@@ -19,7 +24,7 @@ const ATTR_CONFIG = [
   { key: 'patience',   label: '耐心', color: 'bg-orange-400' },
 ] as const;
 
-export default function PetPanel({ pet }: Props) {
+export default function PetPanel({ pet, cronTaskCount = 0 }: Props) {
   const [showSettings, setShowSettings] = useState(false);
 
   if (!pet) {
@@ -50,7 +55,7 @@ export default function PetPanel({ pet }: Props) {
       {/* 標題列：名稱、稀有度、齒輪 */}
       <div className="flex items-start justify-between">
         <div className="flex items-center gap-2">
-          <span className="text-2xl">🐉</span>
+          <span className="text-2xl">{SPECIES_EMOJI[pet.species] ?? '🐾'}</span>
           <div>
             <div className="flex items-center gap-1.5">
               <span className="font-semibold text-white">{pet.name}</span>
@@ -93,7 +98,7 @@ export default function PetPanel({ pet }: Props) {
       <div className="flex items-center gap-3 text-xs text-gray-400 border-t border-gray-700 pt-2">
         <span>❤ 心跳</span>
         <span>⊕ 記憶 {pet.chat_count}</span>
-        <span>⏰ 定時任務 0</span>
+        <span>⏰ 定時任務 {cronTaskCount}</span>
       </div>
 
       {/* 進化進度 */}
@@ -121,7 +126,7 @@ export default function PetPanel({ pet }: Props) {
             disabled={evoProgress < 100}
             className={`mt-1 py-1.5 rounded text-xs font-medium transition-colors ${
               evoProgress >= 100
-                ? 'bg-yellow-500 hover:bg-yellow-400 text-black animate-pulse cursor-pointer'
+                ? 'bg-yellow-500 hover:bg-yellow-400 text-black animate-pulse ring-2 ring-yellow-300 cursor-pointer'
                 : 'bg-gray-700 text-gray-500 cursor-not-allowed'
             }`}
           >

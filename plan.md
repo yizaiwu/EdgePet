@@ -20,7 +20,7 @@ EdgePet 是一個 Windows 桌面寵物應用程式，靈感來自 CodePilot 的�
 | AI 介面 | Vercel AI SDK `streamText`（**僅遠端模式**）；本地 ONNX 模式按 Worker callback 逆 token 回傳；兩者共用 `sendChat(message, onChunk, onDone)` 函式簽名，不經 Tauri event bus |
 | Markdown 編輯器 | `@uiw/react-md-editor`（WYSIWYG 所見即所得） |
 | 視窗管理 | Tauri Tray API（最小化到系統匣） |
-| 檔案讀寫 | `tauri-plugin-fs`（.md 備份輸出） |
+| 檔案讀寫 | Rust `std::fs`（.md 備份輸出，`notes.rs` 直接呼叫，無需額外 plugin） |
 | 對話框 | `tauri-plugin-dialog`（系統資料夾選擇器） |
 | Build | Vite + Tauri |
 | 發布 | Windows 免安裝可攜版（`.exe` 單一資料夾，手動 zip `target/release/` + `data/`） |
@@ -587,15 +587,14 @@ CREATE TABLE interactions (
         ran_at     TEXT    NOT NULL
       );
       ```
-A1. 🔲 Tray Icon 系統匣（Phase A1）
-    - `src-tauri/Cargo.toml`：加入 `tauri-plugin-tray`
-    - `src-tauri/capabilities/default.json`：加入 `"tray-icon:default"`
-    - `src-tauri/src/lib.rs`：初始化 tray（右鍵選單：顯示 EdgePet / 結束）+ 監聽 `on_window_event` CloseRequested → `window.hide()`
-A2. 🔲 Cron 自動執行（Phase A2）
-    - `pnpm add cron-parser`
-    - 新建 `src/hooks/useCronRunner.ts`：`setInterval` 60s + cron-parser 比對 + `last_run_at` 防重複
+A1. ✅ Tray Icon 系統匣（Phase A1）（commit `35ca229`）
+    - Tauri v2 內建 `features = ["tray-icon"]`（非獨立 plugin，`tauri::tray` 模組）
+    - `src-tauri/src/lib.rs`：TrayIconBuilder + `default_window_icon()` + 右鍵選單（顯示 EdgePet / 結束）+ `on_window_event` CloseRequested → `window.hide()`
+A2. ✅ Cron 自動執行（Phase A2）（commit `35ca229`）
+    - `pnpm add cron-parser`（v5，`CronExpressionParser.parse()` API）
+    - 新建 `src/hooks/useCronRunner.ts`：`setInterval` 60s + `last_run_at` 精度到分鐘防重複
     - `src/App.tsx`：掛載 `useCronRunner(cronTasks)`
-12. 🔲 CRM 系統（Phase B）
+12. ✅ CRM 系統（Phase B）（commit `b88a90a`）
     - 資料層：新增 migration `005_add_crm.sql`（contacts、interactions 表 + last_crm_date）
     - Rust：`src-tauri/src/commands/crm.rs`（CRUD + follow_up todo 自動建立 + creativity +1/日）
     - 前端：Contact/Interaction 型別 + db.ts + CrmView 三欄 + TabBar 白板→CRM
