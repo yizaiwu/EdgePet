@@ -620,8 +620,8 @@ A2. ✅ Cron 自動執行（Phase A2）（commit `35ca229`）
 - 目標：Windows 免安裝可攜版
 - 正式安裝檔：`pnpm tauri build --bundles nsis` 產出 `.exe` 安裝包（NSIS）
 - Portable 版本：手動 zip `src-tauri/target/release/<app>.exe` 與 `data/` 資料夾，放在同一層即可攜帶執行（Tauri v2 無 `bundle portable` 子命令）
-- 所有資料（SQLite、ONNX 模型快取）存放於執行檔同層 `data/` 資料夾
-- **ONNX 模型**：首次啟動需網路連線下載（約 600 MB），下載完成後快取於 `{app_data_dir}/models/`，之後完全離線可用；Settings UI 應顯示下載進度
+- 所有 SQLite 資料庫與筆記備份存放於執行檔同層 `data/` 資料夾
+- **ONNX 模型**：首次啟動需網路連線下載（約 600 MB），由 Transformers.js 自動快取於**瀏覽器 Cache API / OPFS**（路徑由瀏覽器底層管理，與 `data/` 目錄無關），之後完全離線可用；Settings UI 應顯示下載進度
 
 ---
 

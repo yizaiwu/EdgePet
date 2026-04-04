@@ -312,5 +312,8 @@ pnpm tauri build
 | fix | ✅ | `a23992d` | Worker 重載（reloadWorker）+ ONNX 下載進度顯示 |
 | fix | ✅ | `09a08f9` | 修復 useCronRunner stale tasks + 更新 copilot-instructions.md |
 | fix | ✅ | `885015a` | 日誌日期選擇器 + SettingsModal Worker 重置提示 + 文件修正 |
+| fix | ✅ | `11c6db7` | docs: sendChat 簽名更新 + 補全 Invoke 表（含 CRM 命令） |
+| fix | ✅ | `06f4fe6` | Pet struct 補齊 last_todo/note/crm_date，修復 sqlx panic |
+| fix | ✅ | `966c346` | 可攜版路徑：SQLite + 筆記備份改存 exe 同層 `data/` 目錄 |
 
 **所有計劃功能均已完成。**
