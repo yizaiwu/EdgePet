@@ -253,6 +253,20 @@ edgepet-dev
 https://hyday.web.app/
 https://github.com/mukiwu/hyday
 
+---
+
+技術棧無缺漏
+目前技術棧已與規格 100% 對齊：Tauri v2、React 19、TS 5、TailwindCSS v4、sqlx SQLite、Transformers.js ONNX、Vercel AI SDK、cron-parser。
+
+測試建議
+pnpm tauri dev
+首次執行建議測試順序：
+1.孵蛋（首次啟動）
+2.寫日誌（確認 debounce 儲存 + insight 加分）
+3.AI 聊天（遠端模式需先在設定填入 API Key）
+4.CRM 新增聯絡人 + 互動記錄（確認 follow_up → Todo）
+5.排程頁面新增 heartbeat cron task，確認自動執行
+
 
 
 
