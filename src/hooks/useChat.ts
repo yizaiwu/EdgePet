@@ -14,6 +14,7 @@ export function useChat(pet: Pet | null, onPetUpdated?: () => void) {
   const [input, setInput]           = useState('');
   const [streaming, setStreaming]   = useState(false);
   const [streamText, setStreamText] = useState('');
+  const [statusText, setStatusText] = useState('');
 
   // 用 ref 確保 callback closure 取到最新 pet
   const petRef = useRef<Pet | null>(null);
@@ -34,6 +35,7 @@ export function useChat(pet: Pet | null, onPetUpdated?: () => void) {
     setInput('');
     setStreaming(true);
     setStreamText('');
+    setStatusText('');
 
     // 取對話歷史（最後 N 筆）
     const limitStr = await getSetting('chat_history_limit');
@@ -56,6 +58,7 @@ export function useChat(pet: Pet | null, onPetUpdated?: () => void) {
       async () => {
         setStreaming(false);
         setStreamText('');
+        setStatusText('');
 
         if (!fullResponse.trim()) return;
 
@@ -70,8 +73,9 @@ export function useChat(pet: Pet | null, onPetUpdated?: () => void) {
         await updatePet({ chat_count: newChatCount, evo_progress: newEvo });
         onPetUpdated?.();
       },
+      (status) => setStatusText(status),
     );
   }, [streaming, onPetUpdated]);
 
-  return { messages, input, setInput, send, streaming, streamText };
+  return { messages, input, setInput, send, streaming, streamText, statusText };
 }

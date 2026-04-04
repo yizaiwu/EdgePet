@@ -20,6 +20,11 @@ function getWorker(): Worker {
   return worker;
 }
 
+/** 強制終止並重建 Worker（切換本地模型路徑時呼叫） */
+export function reloadWorker(): void {
+  if (worker) { worker.terminate(); worker = null; }
+}
+
 /**
  * 建置 system prompt。
  * 若 customPrompt 非空則完全取代預設模板。
@@ -49,6 +54,7 @@ export async function sendChat(
   pet: Pet,
   onChunk: (text: string) => void,
   onDone: () => void,
+  onStatus?: (text: string) => void,
 ): Promise<void> {
   const [aiMode, modelPath, customPrompt, remoteUrl, remoteKey, remoteModel] =
     await Promise.all([
@@ -75,6 +81,7 @@ export async function sendChat(
       modelPath ?? 'onnx-community/Qwen3-0.6B-ONNX',
       onChunk,
       onDone,
+      onStatus,
     );
   }
 }
@@ -86,6 +93,7 @@ function sendChatLocal(
   modelId: string,
   onChunk: (text: string) => void,
   onDone: () => void,
+  onStatus?: (text: string) => void,
 ): void {
   const w = getWorker();
 
@@ -94,7 +102,7 @@ function sendChatLocal(
     if (type === 'chunk') {
       if (text) onChunk(text);
     } else if (type === 'status') {
-      // 忽略狀態文字；ChatWindow 顯示 "思考中…"
+      if (text) onStatus?.(text);
     } else if (type === 'done') {
       w.removeEventListener('message', handler);
       onDone();

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import type { Pet } from '../../lib/types';
 import { getSetting, setSetting, updatePet, clearChatMessages } from '../../lib/db';
+import { reloadWorker } from '../../lib/ai';
 
 interface Props {
   pet: Pet;
@@ -123,7 +124,7 @@ export default function SettingsModal({ pet, onClose }: Props) {
               className="bg-gray-700 rounded px-2 py-1.5 text-white text-xs outline-none focus:ring-1 focus:ring-purple-500"
               value={modelPath}
               onChange={e => setModelPath(e.target.value)}
-              onBlur={async () => await save('model_path', modelPath)}
+              onBlur={async () => { await save('model_path', modelPath); reloadWorker(); }}
             />
           </label>
         )}

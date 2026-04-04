@@ -28,6 +28,13 @@ async function initPipeline(modelId: string): Promise<void> {
   generatorPipeline = await pipeline('text-generation', modelId, {
     device: 'wasm',  // Tauri Edge WebView2 不保證 WebGPU，用 wasm 最相容
     dtype: 'q4',
+    progress_callback: (p: { status: string; progress?: number; file?: string }) => {
+      if (p.status === 'downloading' && p.progress !== undefined) {
+        self.postMessage({ type: 'status', text: `下載 ${p.file ?? '模型'} ${Math.round(p.progress)}%` });
+      } else if (p.status === 'loading') {
+        self.postMessage({ type: 'status', text: '模型載入中…' });
+      }
+    },
   }) as TextGenerationPipeline;
 
   currentModelId = modelId;

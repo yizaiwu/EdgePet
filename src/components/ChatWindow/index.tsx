@@ -13,7 +13,7 @@ interface Props {
 }
 
 export default function ChatWindow({ pet, onPetUpdated }: Props) {
-  const { messages, input, setInput, send, streaming, streamText } =
+  const { messages, input, setInput, send, streaming, streamText, statusText } =
     useChat(pet, onPetUpdated);
   const bottomRef = useRef<HTMLDivElement>(null);
 
@@ -66,11 +66,11 @@ export default function ChatWindow({ pet, onPetUpdated }: Props) {
           </div>
         )}
 
-        {/* 等待第一個 token */}
+        {/* 等待第一個 token / 模型載入進度 */}
         {streaming && !streamText && (
           <div className="flex justify-start">
             <div className="bg-gray-700 rounded-lg px-3 py-1.5 text-xs text-gray-400">
-              {pet?.name ?? 'AI'} 思考中
+              {statusText || `${pet?.name ?? 'AI'} 思考中`}
               <span className="animate-pulse">…</span>
             </div>
           </div>
