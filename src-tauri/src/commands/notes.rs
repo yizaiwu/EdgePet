@@ -40,7 +40,7 @@ fn sanitize_filename(title: &str, id: i64) -> String {
     format!("{}_{}.md", safe, id)
 }
 
-async fn get_notes_dir(pool: &sqlx::SqlitePool, app: &AppHandle) -> std::path::PathBuf {
+async fn get_notes_dir(pool: &sqlx::SqlitePool, _app: &AppHandle) -> std::path::PathBuf {
     let result: Option<(String,)> = sqlx::query_as(
         "SELECT value FROM settings WHERE key = 'notes_folder' LIMIT 1"
     )
@@ -53,9 +53,12 @@ async fn get_notes_dir(pool: &sqlx::SqlitePool, app: &AppHandle) -> std::path::P
     if !folder.is_empty() {
         std::path::PathBuf::from(folder)
     } else {
-        app.path()
-            .app_local_data_dir()
+        // 可攜版預設：exe 同層 data/notes/
+        std::env::current_exe()
             .unwrap_or_default()
+            .parent()
+            .unwrap_or(std::path::Path::new("."))
+            .join("data")
             .join("notes")
     }
 }

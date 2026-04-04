@@ -14,12 +14,13 @@ pub fn run() {
         .setup(|app| {
             let app_handle = app.handle().clone();
 
-            let data_dir = app
-                .path()
-                .app_local_data_dir()
-                .expect("無法取得 app local data 目錄");
+            let data_dir = std::env::current_exe()
+                .expect("無法取得 exe 路徑")
+                .parent()
+                .expect("無法取得 exe 所在目錄")
+                .join("data");
             std::fs::create_dir_all(&data_dir)
-                .expect("無法建立 app data 目錄");
+                .expect("無法建立 data 目錄");
 
             // 同步初始化 DB（block_on 內部使用 block_in_place 安全呼叫）
             tauri::async_runtime::block_on(async move {
