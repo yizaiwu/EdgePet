@@ -1,0 +1,12 @@
+{
+  "identifier": "default",
+  "description": "EdgePet default capability",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "sql:allow-execute",
+    "sql:allow-load",
+    "sql:allow-select",
+    "sql:allow-close"
+  ]
+}

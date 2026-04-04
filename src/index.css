@@ -1,0 +1,4 @@
+@import "tailwindcss";
+
+/* 深色模式：在 <html> 加 class="dark" 時啟用 dark: utilities */
+@custom-variant dark (&:where(.dark, .dark *));
