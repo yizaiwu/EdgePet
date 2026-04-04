@@ -1,13 +1,70 @@
-#[tauri::command]
-fn greet(name: &str) -> String {
-    format!("你好，{}！歡迎使用 EdgePet！", name)
-}
+use tauri::{Emitter, Manager};
+
+mod commands;
+
+pub struct AppDb(pub sqlx::SqlitePool);
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_sql::Builder::default().build())
-        .invoke_handler(tauri::generate_handler![greet])
+        .setup(|app| {
+            let app_handle = app.handle().clone();
+
+            let data_dir = app
+                .path()
+                .app_local_data_dir()
+                .expect("無法取得 app local data 目錄");
+            std::fs::create_dir_all(&data_dir)
+                .expect("無法建立 app data 目錄");
+
+            // 同步初始化 DB（block_on 內部使用 block_in_place 安全呼叫）
+            tauri::async_runtime::block_on(async move {
+                use sqlx::sqlite::SqliteConnectOptions;
+
+                let db_path = data_dir.join("edgepet.db");
+                let options = SqliteConnectOptions::new()
+                    .filename(&db_path)
+                    .create_if_missing(true);
+
+                let pool = sqlx::SqlitePool::connect_with(options)
+                    .await
+                    .expect("無法連線至 SQLite 資料庫");
+
+                // 執行 migrations：逐一執行各 SQL 陳述句
+                let migration_sql = include_str!("../migrations/001_initial.sql");
+                for stmt in migration_sql.split(';') {
+                    let stmt = stmt.trim();
+                    if !stmt.is_empty() {
+                        sqlx::query(stmt)
+                            .execute(&pool)
+                            .await
+                            .expect("Migration 執行失敗");
+                    }
+                }
+
+                app_handle.manage(AppDb(pool));
+                app_handle
+                    .emit("app:ready", ())
+                    .expect("無法發送 app:ready 事件");
+            });
+
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            commands::pet::get_pet,
+            commands::pet::update_pet,
+            commands::pet::hatch_pet,
+            commands::journal::get_journals,
+            commands::journal::get_journal,
+            commands::journal::save_journal,
+            commands::journal::delete_journal,
+            commands::chat::get_chat_messages,
+            commands::chat::add_chat_message,
+            commands::chat::clear_chat_messages,
+            commands::settings::get_setting,
+            commands::settings::set_setting,
+        ])
         .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .expect("Tauri 應用程式執行失敗");
 }

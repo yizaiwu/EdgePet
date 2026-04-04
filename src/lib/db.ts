@@ -1,0 +1,84 @@
+/**
+ * src/lib/db.ts
+ * 所有 SQLite CRUD 操作的唯一前端入口，透過 invoke() 呼叫 Rust commands。
+ */
+import { invoke } from '@tauri-apps/api/core';
+import type { Pet, PetMutable, JournalEntry, ChatMessage } from './types';
+
+// ── Pet ────────────────────────────────────────────────────────────────────
+
+/** 取得寵物資料；首次啟動（尚未孵蛋）回傳 null */
+export async function getPet(): Promise<Pet | null> {
+  return invoke<Pet | null>('get_pet');
+}
+
+/** 更新寵物可變欄位，Rust 端會 emit("pet:updated") */
+export async function updatePet(updates: Partial<PetMutable>): Promise<void> {
+  return invoke('update_pet', { updates });
+}
+
+/** 孵蛋：建立（或重置）寵物，Rust 端會 emit("pet:updated") */
+export async function hatchPet(
+  name: string,
+  species: string,
+  rarity: number,
+): Promise<Pet> {
+  return invoke<Pet>('hatch_pet', { name, species, rarity });
+}
+
+// ── Journal ────────────────────────────────────────────────────────────────
+
+/** 取得全部日誌清單（依日期倒序） */
+export async function getJournals(): Promise<JournalEntry[]> {
+  return invoke<JournalEntry[]>('get_journals');
+}
+
+/** 依日期取得單筆日誌；不存在回傳 null */
+export async function getJournal(date: string): Promise<JournalEntry | null> {
+  return invoke<JournalEntry | null>('get_journal', { date });
+}
+
+/** 儲存或更新日誌（以 date 為唯一鍵，upser） */
+export async function saveJournal(
+  date: string,
+  content: string,
+): Promise<JournalEntry> {
+  return invoke<JournalEntry>('save_journal', { date, content });
+}
+
+/** 依 id 刪除日誌 */
+export async function deleteJournal(id: number): Promise<void> {
+  return invoke('delete_journal', { id });
+}
+
+// ── Chat ───────────────────────────────────────────────────────────────────
+
+/** 取得全部對話訊息（依時間正序） */
+export async function getChatMessages(): Promise<ChatMessage[]> {
+  return invoke<ChatMessage[]>('get_chat_messages');
+}
+
+/** 新增一則對話訊息，回傳帶有 id 的完整紀錄 */
+export async function addChatMessage(
+  role: 'user' | 'assistant',
+  content: string,
+): Promise<ChatMessage> {
+  return invoke<ChatMessage>('add_chat_message', { role, content });
+}
+
+/** 清空全部對話紀錄 */
+export async function clearChatMessages(): Promise<void> {
+  return invoke('clear_chat_messages');
+}
+
+// ── Settings ───────────────────────────────────────────────────────────────
+
+/** 取得設定值；不存在回傳 null */
+export async function getSetting(key: string): Promise<string | null> {
+  return invoke<string | null>('get_setting', { key });
+}
+
+/** 寫入（upsert）設定值 */
+export async function setSetting(key: string, value: string): Promise<void> {
+  return invoke('set_setting', { key, value });
+}

@@ -1,0 +1,41 @@
+/** 寵物資料（對應 SQLite pet 表） */
+export interface Pet {
+  id: number;
+  name: string;
+  species: string;
+  /** 0=普通 1=非凡 2=稀有 3=史詩 4=傳說 */
+  rarity: number;
+  /** 孵化後=1，每次進化+1，最高5 */
+  level: number;
+  humor: number;
+  creativity: number;
+  precision: number;
+  insight: number;
+  patience: number;
+  evo_progress: number;
+  chat_count: number;
+  journal_days: number;
+  last_journal_date: string | null;
+  created_at: string;
+}
+
+/** 可更新的 Pet 欄位（排除 id / species / created_at） */
+export type PetMutable = Omit<Pet, 'id' | 'species' | 'created_at'>;
+
+/** 日誌條目（對應 SQLite journals 表） */
+export interface JournalEntry {
+  id: number;
+  /** YYYY-MM-DD */
+  date: string;
+  content: string;
+  created_at: string;
+  updated_at: string;
+}
+
+/** AI 對話訊息（對應 SQLite chat_messages 表） */
+export interface ChatMessage {
+  id: number;
+  role: 'user' | 'assistant';
+  content: string;
+  created_at: string;
+}
