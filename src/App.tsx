@@ -131,7 +131,7 @@ export default function App() {
         )}
 
         {activeTab === 'schedule' && (
-          <ScheduleView />
+          <ScheduleView onTasksChanged={() => getCronTasks().then(setCronTasks)} />
         )}
 
         {activeTab === 'crm' && (

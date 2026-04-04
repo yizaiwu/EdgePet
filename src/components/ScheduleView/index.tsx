@@ -10,7 +10,7 @@ const ACTION_TYPE_LABELS: Record<string, string> = {
   heartbeat: '❤ 心跳（屬性 +1）',
 };
 
-export default function ScheduleView() {
+export default function ScheduleView({ onTasksChanged }: { onTasksChanged?: () => void }) {
   const [tasks, setTasks]         = useState<CronTask[]>([]);
   const [selected, setSelected]   = useState<CronTask | null>(null);
   const [logs, setLogs]           = useState<TaskLog[]>([]);
@@ -22,7 +22,8 @@ export default function ScheduleView() {
   const loadTasks = useCallback(async () => {
     const list = await getCronTasks();
     setTasks(list);
-  }, []);
+    onTasksChanged?.();
+  }, [onTasksChanged]);
 
   useEffect(() => { loadTasks(); }, [loadTasks]);
 

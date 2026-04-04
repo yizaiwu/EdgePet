@@ -14,7 +14,7 @@ EdgePet 是 Windows 桌面寵物應用程式：使用者透過寫日誌、與 AI
 | Data Storage | SQLite（`sqlx::SqlitePool` 手動管理，`tauri-plugin-sql` 保留供前端彈性使用） |
 | Local AI | Transformers.js + ONNX Runtime（CPU 模式，Web Worker）+ 模型：`onnx-community/Qwen3-0.6B-ONNX`（首次啟動需網路下載，快取後完全離線） |
 | Remote AI | `@ai-sdk/openai`（OpenAI-compatible，讀取 SQLite `settings` 表） |
-| AI 介面 | Vercel AI SDK `streamText`（**僅遠端模式**）；本地 ONNX 模式按 Worker callback 逐 token 回傳；兩者共用 `sendChat(message, history, pet, onChunk, onDone)` 函式簽名，不經 Tauri event bus |
+| AI 介面 | Vercel AI SDK `streamText`（**僅遠端模式**）；本地 ONNX 模式按 Worker callback 逐 token 回傳；兩者共用 `sendChat(message, history, pet, onChunk, onDone, onStatus?)` 函式簽名，不經 Tauri event bus |
 | Markdown 編輯器 | `@uiw/react-md-editor`（WYSIWYG 所見即所得，CSP 需 `unsafe-eval`） |
 | Build | Vite v6 + Tauri |
 | 發布 | Windows 免安裝可攜版（`pnpm tauri build`） |
@@ -45,7 +45,7 @@ src/
 │   ├── useChat.ts        # chat history, streaming, chat_count+evo sync
 │   ├── useTodos.ts       # todo CRUD
 │   ├── useNotes.ts       # notes CRUD + selectedNote
-│   ├── useCronRunner.ts  # Cron 自動執行（cron-parser，60s 輪詢 + last_run_at 防重複）（待實作）
+│   ├── useCronRunner.ts  # Cron 自動執行（cron-parser v5，60s 輪詢 + last_run_at 防重複）
 │   └── (useCron 邏輯整合於 ScheduleView)
 ├── lib/
 │   ├── db.ts             # 所有 SQLite invoke 封裝（唯一前端 DB 入口）
@@ -70,14 +70,14 @@ src-tauri/
 │   │   ├── todos.rs      # get_todos, create_todo, toggle_todo, update_todo, delete_todo
 │   │   ├── cron.rs       # get/create/toggle/delete_cron_task, get_task_logs, run_cron_task
 │   │   ├── notes.rs      # get_notes, get_note, create_note, save_note, delete_note, get_backlinks, set_notes_folder
-│   │   └── crm.rs        # （待實作）get/create/update/delete_contact, get/create/delete_interaction
+│   │   └── crm.rs        # get/create/update/delete_contact, get/create/delete_interaction
 │   └── mod.rs
 ├── migrations/
 │   ├── 001_initial.sql          # journals, chat_messages, heartbeat_logs, pet, settings
 │   ├── 002_add_todos.sql        # todos + ALTER TABLE pet ADD COLUMN last_todo_date
 │   ├── 003_add_cron_tasks.sql   # cron_tasks, task_logs
 │   ├── 004_add_notes.sql        # notes, note_links + ALTER TABLE pet ADD COLUMN last_note_date
-│   └── 005_add_crm.sql          # （待實作）contacts, interactions + ALTER TABLE pet ADD COLUMN last_crm_date
+│   └── 005_add_crm.sql          # contacts, interactions + ALTER TABLE pet ADD COLUMN last_crm_date
 └── tauri.conf.json
 ```
 
@@ -136,7 +136,7 @@ CREATE TABLE pet (
   last_journal_date TEXT,
   last_todo_date    TEXT,   -- 002_add_todos.sql 加入
   last_note_date    TEXT,   -- 004_add_notes.sql 加入
-  last_crm_date     TEXT,   -- 005_add_crm.sql 加入（待實作）
+  last_crm_date     TEXT,   -- 005_add_crm.sql 加入
   created_at        TEXT    NOT NULL
 );
 
@@ -190,7 +190,7 @@ CREATE TABLE note_links (
   UNIQUE(source_type, source_id, target_type, target_id)
 );
 
--- CRM（005_add_crm.sql，待實作）
+-- CRM（005_add_crm.sql）
 CREATE TABLE contacts (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
   name       TEXT NOT NULL,
@@ -249,7 +249,7 @@ CREATE TABLE interactions (
 - **Todo 完成**（0→1）：`last_todo_date ≠ today` → `patience +1`（Rust `toggle_todo`）；反向操作（1→0）不扣分。
 - **筆記儲存**：`last_note_date ≠ today` → `insight +1`（Rust `create_note` / `save_note`）；每日首次計分。
 - **heartbeat**：`run_heartbeat` 每日去重，5 項屬性各 +1；由 Cron 排程 UI 手動設定觸發（Phase A2 實作後可自動執行）。
-- **CRM 互動記錄**（待實作）：`create_interaction` 後，`last_crm_date ≠ today` → `creativity +1`；`follow_up_date` 非空 → 自動 `INSERT INTO todos`（標題「跟進：{name}」）。
+- **CRM 互動記錄**：`create_interaction` 後，`last_crm_date ≠ today` → `creativity +1`；`follow_up_date` 非空 → 自動 `INSERT INTO todos`（標題「跟進：{name}」）。
 - 進化條件需同時滿足日誌天數與對話次數（見 `src/lib/evolution.ts`）。
 
 ### 進化稀有度
@@ -304,9 +304,11 @@ pnpm tauri build
 | 10 | ✅ | `9f660e7` | Todo Tasks UI + 主 Tab bar 架構 |
 | 11 | ✅ | `1be4f2f` | Cron 排程 UI（任務 CRUD + 手動執行 + 執行記錄） |
 | 13 | ✅ | `c7001ad` | 筆記系統 + 雙向連結（NotesList/NoteEditor/BacklinksPanel） |
+| A1+A2 | ✅ | `35ca229` | Tray Icon 系統匣 + Cron 自動排程執行（useCronRunner） |
+| 12 | ✅ | `b88a90a` | CRM 系統（聯絡人 + 互動記錄 + follow_up Auto-todo） |
+| fix | ✅ | `d5ea5f4` | 修復 Tray Icon 圖示（bundle.icon + default_window_icon） |
+| fix | ✅ | `16540de` | 新增「選擇資料夾」對話框（tauri-plugin-dialog） |
+| fix | ✅ | `ba0504b` | PetPanel 動態 emoji + cronTaskCount + ring-2 |
+| fix | ✅ | `a23992d` | Worker 重載（reloadWorker）+ ONNX 下載進度顯示 |
 
-**待實作（依優先順序）**：
-- Phase A1：Tray Icon 系統匣（`tauri-plugin-tray`，關閉 → `window.hide()`，右鍵選單顯示/結束）
-- Phase A2：Cron 自動執行（`cron-parser` npm + `useCronRunner.ts`，60s 輪詢 + `last_run_at` 防重複）
-- 步驟 12：CRM 系統（`005_add_crm.sql` + `crm.rs` + `CrmView`，白板 Tab → CRM Tab）
-- 步驟 14：伙伴系統 ✅ = 寵物聊天（步驟 6 `ChatWindow` 已完成，無需額外實作）
+**所有計劃功能均已完成。**
