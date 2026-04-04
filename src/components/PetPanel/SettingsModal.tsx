@@ -205,20 +205,38 @@ export default function SettingsModal({ pet, onClose }: Props) {
         </div>
 
         {/* 筆記備份資料夾 */}
-        <label className="flex flex-col gap-1">
+        <div className="flex flex-col gap-1">
           <span className="text-gray-400 text-xs">筆記備份資料夾（空白使用預設）</span>
-          <input
-            className="bg-gray-700 rounded px-2 py-1.5 text-white text-xs outline-none focus:ring-1 focus:ring-purple-500"
-            value={notesFolder}
-            onChange={e => setNotesFolder(e.target.value)}
-            onBlur={async () => {
-              await setSetting('notes_folder', notesFolder);
-              const { setNotesFolder: setNotesFolderDB } = await import('../../lib/db');
-              await setNotesFolderDB(notesFolder);
-            }}
-            placeholder="例如 C:\Users\user\Documents\EdgePet"
-          />
-        </label>
+          <div className="flex gap-1">
+            <input
+              className="flex-1 bg-gray-700 rounded px-2 py-1.5 text-white text-xs outline-none focus:ring-1 focus:ring-purple-500"
+              value={notesFolder}
+              onChange={e => setNotesFolder(e.target.value)}
+              onBlur={async () => {
+                await setSetting('notes_folder', notesFolder);
+                const { setNotesFolder: setNotesFolderDB } = await import('../../lib/db');
+                await setNotesFolderDB(notesFolder);
+              }}
+              placeholder="例如 C:\Users\user\Documents\EdgePet"
+            />
+            <button
+              type="button"
+              onClick={async () => {
+                const { open } = await import('@tauri-apps/plugin-dialog');
+                const folder = await open({ directory: true, multiple: false, title: '選擇筆記備份資料夾' });
+                if (folder && typeof folder === 'string') {
+                  setNotesFolder(folder);
+                  await setSetting('notes_folder', folder);
+                  const { setNotesFolder: setNotesFolderDB } = await import('../../lib/db');
+                  await setNotesFolderDB(folder);
+                }
+              }}
+              className="px-2 py-1.5 bg-gray-600 hover:bg-gray-500 text-white text-xs rounded transition-colors whitespace-nowrap"
+            >
+              選擇…
+            </button>
+          </div>
+        </div>
 
         {/* 清除對話紀錄 */}
         <button
