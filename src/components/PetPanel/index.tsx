@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Pet } from '../../lib/types';
 import { calcEvoProgress, nextRarityLabel } from '../../lib/evolution';
-import { updatePet } from '../../lib/db';
+import { checkEvolution } from '../../lib/db';
 import SettingsModal from './SettingsModal';
 
 interface Props { pet: Pet | null; }
@@ -35,11 +35,14 @@ export default function PetPanel({ pet }: Props) {
 
   async function handleEvolve() {
     if (evoProgress < 100 || isLegendary) return;
-    const newRarity = Math.min(pet!.rarity + 1, 4);
-    const newLevel  = pet!.level + 1;
-    const petAfter = { ...pet!, rarity: newRarity, level: newLevel };
-    const newEvo   = calcEvoProgress(petAfter);
-    await updatePet({ rarity: newRarity, level: newLevel, evo_progress: newEvo });
+    const result = await checkEvolution();
+    if (!result.evolved) {
+      if (result.reason === 'notReady') {
+        alert(`還差 ${result.needs_days} 天日誌 和 ${result.needs_chat} 次對話才能進化。`);
+      }
+      return;
+    }
+    // 進化成功：pet:updated 已由 Rust emit，usePet 會自動刷新
   }
 
   return (

@@ -64,6 +64,8 @@ pub fn run() {
             commands::chat::clear_chat_messages,
             commands::settings::get_setting,
             commands::settings::set_setting,
+            commands::heartbeat::run_heartbeat,
+            commands::evolution::check_evolution,
         ])
         .run(tauri::generate_context!())
         .expect("Tauri 應用程式執行失敗");

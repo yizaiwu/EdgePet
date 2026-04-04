@@ -82,3 +82,27 @@ export async function getSetting(key: string): Promise<string | null> {
 export async function setSetting(key: string, value: string): Promise<void> {
   return invoke('set_setting', { key, value });
 }
+
+// ── Heartbeat ──────────────────────────────────────────────────────────────
+
+/** 執行心跳：5 項屬性各 +1；當日已執行則回傳 skipped: true */
+export async function runHeartbeat(): Promise<{ skipped: boolean }> {
+  return invoke('run_heartbeat');
+}
+
+// ── Evolution ──────────────────────────────────────────────────────────────
+
+export interface EvoResult {
+  evolved: boolean;
+  reason?: string;
+  new_rarity?: number;
+  new_level?: number;
+  evo_progress?: number;
+  needs_days?: number;
+  needs_chat?: number;
+}
+
+/** 檢查並執行進化；Rust 端會 emit("pet:updated") */
+export async function checkEvolution(): Promise<EvoResult> {
+  return invoke('check_evolution');
+}
