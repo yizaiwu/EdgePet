@@ -17,10 +17,11 @@ export default function SettingsModal({ pet, onClose }: Props) {
   const [sysPrompt,   setSysPrompt]   = useState('');
   const [histLimit,   setHistLimit]   = useState('20');
   const [theme,       setTheme]       = useState('dark');
+  const [notesFolder, setNotesFolder] = useState('');
 
   useEffect(() => {
     (async () => {
-      const [mode, mp, ru, rk, rm, sp, hl, th] = await Promise.all([
+      const [mode, mp, ru, rk, rm, sp, hl, th, nf] = await Promise.all([
         getSetting('ai_mode'),
         getSetting('model_path'),
         getSetting('remote_base_url'),
@@ -29,6 +30,7 @@ export default function SettingsModal({ pet, onClose }: Props) {
         getSetting('system_prompt'),
         getSetting('chat_history_limit'),
         getSetting('theme'),
+        getSetting('notes_folder'),
       ]);
       if (mode) setAiMode(mode);
       if (mp)   setModelPath(mp);
@@ -41,6 +43,7 @@ export default function SettingsModal({ pet, onClose }: Props) {
         setTheme(th);
         applyTheme(th);
       }
+      if (nf !== null) setNotesFolder(nf);
     })();
   }, []);
 
@@ -200,6 +203,22 @@ export default function SettingsModal({ pet, onClose }: Props) {
             <span className="w-4 h-4 bg-white rounded-full shadow" />
           </button>
         </div>
+
+        {/* 筆記備份資料夾 */}
+        <label className="flex flex-col gap-1">
+          <span className="text-gray-400 text-xs">筆記備份資料夾（空白使用預設）</span>
+          <input
+            className="bg-gray-700 rounded px-2 py-1.5 text-white text-xs outline-none focus:ring-1 focus:ring-purple-500"
+            value={notesFolder}
+            onChange={e => setNotesFolder(e.target.value)}
+            onBlur={async () => {
+              await setSetting('notes_folder', notesFolder);
+              const { setNotesFolder: setNotesFolderDB } = await import('../../lib/db');
+              await setNotesFolderDB(notesFolder);
+            }}
+            placeholder="例如 C:\Users\user\Documents\EdgePet"
+          />
+        </label>
 
         {/* 清除對話紀錄 */}
         <button

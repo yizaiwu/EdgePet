@@ -69,3 +69,31 @@ export interface ChatMessage {
   content: string;
   created_at: string;
 }
+
+/** NoteSummary（列表用） */
+export interface NoteSummary {
+  id: number;
+  title: string;
+  tags: string;       // JSON array string
+  content: string;    // 全文，前端截取前 50 字預覽
+  updated_at: string;
+}
+
+/** NoteDetail（編輯用） */
+export interface NoteDetail {
+  id: number;
+  title: string;
+  content: string;
+  tags: string;
+  created_at: string;
+  updated_at: string;
+}
+
+/** BacklinkItem（反向連結） */
+export interface BacklinkItem {
+  source_type: string;
+  source_id: number;
+  source_title: string;
+  target_ref: string;
+  context: string;
+}

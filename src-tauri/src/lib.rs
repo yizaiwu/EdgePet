@@ -61,6 +61,15 @@ pub fn run() {
                     }
                 }
 
+                // Migration v4
+                let migration_sql_4 = include_str!("../migrations/004_add_notes.sql");
+                for stmt in migration_sql_4.split(';') {
+                    let stmt = stmt.trim();
+                    if !stmt.is_empty() {
+                        let _ = sqlx::query(stmt).execute(&pool).await;
+                    }
+                }
+
                 app_handle.manage(AppDb(pool));
                 app_handle
                     .emit("app:ready", ())
@@ -95,6 +104,13 @@ pub fn run() {
             commands::cron::delete_cron_task,
             commands::cron::get_task_logs,
             commands::cron::run_cron_task,
+            commands::notes::get_notes,
+            commands::notes::get_note,
+            commands::notes::create_note,
+            commands::notes::save_note,
+            commands::notes::delete_note,
+            commands::notes::get_backlinks,
+            commands::notes::set_notes_folder,
         ])
         .run(tauri::generate_context!())
         .expect("Tauri 應用程式執行失敗");

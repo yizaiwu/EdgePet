@@ -3,7 +3,7 @@
  * 所有 SQLite CRUD 操作的唯一前端入口，透過 invoke() 呼叫 Rust commands。
  */
 import { invoke } from '@tauri-apps/api/core';
-import type { Pet, PetMutable, JournalEntry, ChatMessage, Todo, CronTask, TaskLog } from './types';
+import type { Pet, PetMutable, JournalEntry, ChatMessage, Todo, CronTask, TaskLog, NoteSummary, NoteDetail, BacklinkItem } from './types';
 
 // ── Pet ────────────────────────────────────────────────────────────────────
 
@@ -141,4 +141,28 @@ export async function getTaskLogs(taskId: number): Promise<TaskLog[]> {
 }
 export async function runCronTask(id: number): Promise<unknown> {
   return invoke('run_cron_task', { id });
+}
+
+// ── Notes ────────────────────────────────────────────────────────────────────
+
+export async function getNotes(): Promise<NoteSummary[]> {
+  return invoke<NoteSummary[]>('get_notes');
+}
+export async function getNote(id: number): Promise<NoteDetail | null> {
+  return invoke<NoteDetail | null>('get_note', { id });
+}
+export async function createNote(title: string, content: string): Promise<NoteDetail> {
+  return invoke<NoteDetail>('create_note', { title, content });
+}
+export async function saveNote(id: number, title: string, content: string): Promise<void> {
+  return invoke('save_note', { id, title, content });
+}
+export async function deleteNote(id: number): Promise<void> {
+  return invoke('delete_note', { id });
+}
+export async function getBacklinks(targetType: string, targetId: number): Promise<BacklinkItem[]> {
+  return invoke<BacklinkItem[]>('get_backlinks', { targetType, targetId });
+}
+export async function setNotesFolder(path: string): Promise<void> {
+  return invoke('set_notes_folder', { path });
 }

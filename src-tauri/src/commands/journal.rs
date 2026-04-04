@@ -11,6 +11,74 @@ pub struct JournalEntry {
     pub updated_at: String,
 }
 
+fn parse_wiki_links_j(content: &str) -> Vec<String> {
+    let mut refs = Vec::new();
+    let mut rest = content;
+    while let Some(start) = rest.find("[[") {
+        let after_open = &rest[start + 2..];
+        if let Some(end) = after_open.find("]]") {
+            let inner = &after_open[..end];
+            if !inner.is_empty() {
+                refs.push(inner.to_string());
+            }
+            rest = &after_open[end + 2..];
+        } else {
+            break;
+        }
+    }
+    refs
+}
+
+async fn update_journal_links(pool: &sqlx::SqlitePool, journal_id: i64, content: &str) {
+    let _ = sqlx::query("DELETE FROM note_links WHERE source_type = 'journal' AND source_id = ?")
+        .bind(journal_id)
+        .execute(pool)
+        .await;
+
+    let refs = parse_wiki_links_j(content);
+    for target_ref in refs {
+        let is_date = target_ref.len() == 10
+            && target_ref.chars().nth(4) == Some('-')
+            && target_ref.chars().nth(7) == Some('-');
+
+        let target: Option<(&str, i64)> = if is_date {
+            let row: Option<(i64,)> = sqlx::query_as(
+                "SELECT id FROM journals WHERE date = ? LIMIT 1"
+            )
+            .bind(&target_ref)
+            .fetch_optional(pool)
+            .await
+            .ok()
+            .flatten();
+            row.map(|(id,)| ("journal", id))
+        } else {
+            let row: Option<(i64,)> = sqlx::query_as(
+                "SELECT id FROM notes WHERE title = ? LIMIT 1"
+            )
+            .bind(&target_ref)
+            .fetch_optional(pool)
+            .await
+            .ok()
+            .flatten();
+            row.map(|(id,)| ("note", id))
+        };
+
+        if let Some((target_type, target_id)) = target {
+            let _ = sqlx::query(
+                "INSERT OR IGNORE INTO note_links
+                 (source_type, source_id, target_type, target_id, target_ref)
+                 VALUES ('journal', ?, ?, ?, ?)"
+            )
+            .bind(journal_id)
+            .bind(target_type)
+            .bind(target_id)
+            .bind(&target_ref)
+            .execute(pool)
+            .await;
+        }
+    }
+}
+
 #[tauri::command]
 pub async fn get_journals(db: tauri::State<'_, AppDb>) -> Result<Vec<JournalEntry>, String> {
     let pool = &db.0;
@@ -57,11 +125,15 @@ pub async fn save_journal(
     .await
     .map_err(|e| e.to_string())?;
 
-    sqlx::query_as::<_, JournalEntry>("SELECT * FROM journals WHERE date = ?")
-        .bind(date)
+    let journal = sqlx::query_as::<_, JournalEntry>("SELECT * FROM journals WHERE date = ?")
+        .bind(&date)
         .fetch_one(pool)
         .await
-        .map_err(|e| e.to_string())
+        .map_err(|e| e.to_string())?;
+
+    update_journal_links(pool, journal.id, &journal.content).await;
+
+    Ok(journal)
 }
 
 #[tauri::command]

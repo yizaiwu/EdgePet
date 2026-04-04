@@ -1,9 +1,12 @@
 import '@uiw/react-md-editor/markdown-editor.css';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 import TabBar, { type AppTab } from './components/TabBar';
 import JournalList   from './components/JournalList';
+import type { LeftTab } from './components/JournalList';
 import JournalEditor from './components/JournalEditor';
+import NotesList     from './components/NotesList';
+import NoteEditor    from './components/NoteEditor';
 import PetPanel      from './components/PetPanel';
 import ChatWindow    from './components/ChatWindow';
 import EggScreen     from './components/EggScreen';
@@ -11,11 +14,13 @@ import TasksView     from './components/TasksView';
 import ScheduleView  from './components/ScheduleView';
 import { usePet }    from './hooks/usePet';
 import { useJournal } from './hooks/useJournal';
+import { useNotes }  from './hooks/useNotes';
 import type { Pet }  from './lib/types';
 
 export default function App() {
   const { pet, loading, refetch } = usePet();
   const [activeTab, setActiveTab] = useState<AppTab>('journal');
+  const [leftTab,   setLeftTab]   = useState<LeftTab>('journal');
 
   function handleHatched(_newPet: Pet) { refetch(); }
 
@@ -23,6 +28,13 @@ export default function App() {
     journals, selectedDate, content, saving, today,
     selectDate, setContent, handleDelete,
   } = useJournal(pet, refetch);
+
+  const {
+    notes, selectedNote, noteSaving,
+    loadNotes, selectNote, addNote, updateNote,
+  } = useNotes();
+
+  useEffect(() => { loadNotes(); }, [loadNotes]);
 
   if (loading) {
     return (
@@ -48,19 +60,62 @@ export default function App() {
         {activeTab === 'journal' && (
           <>
             <JournalList
+              leftTab={leftTab}
+              onLeftTabChange={setLeftTab}
               journals={journals}
               selectedDate={selectedDate}
               today={today}
-              onSelect={selectDate}
+              onSelect={date => { selectDate(date); }}
               onDelete={handleDelete}
               onNewToday={() => selectDate(today)}
             />
-            <JournalEditor
-              date={selectedDate}
-              content={content}
-              saving={saving}
-              onChange={setContent}
-            />
+            {leftTab === 'journal' && (
+              <JournalEditor
+                date={selectedDate}
+                journalId={journals.find(j => j.date === selectedDate)?.id ?? 0}
+                content={content}
+                saving={saving}
+                onChange={setContent}
+                allNotes={notes}
+                journals={journals}
+                onJumpToNote={async (noteId) => {
+                  const { getNote } = await import('./lib/db');
+                  const detail = await getNote(noteId);
+                  if (detail) { setLeftTab('notes'); selectNote(detail); }
+                }}
+                onJumpToJournal={date => { selectDate(date); }}
+              />
+            )}
+            {leftTab === 'notes' && (
+              <>
+                <NotesList
+                  notes={notes}
+                  selectedNoteId={selectedNote?.id ?? null}
+                  onSelect={selectNote}
+                  onAdd={addNote}
+                />
+                {selectedNote ? (
+                  <NoteEditor
+                    note={selectedNote}
+                    allNotes={notes}
+                    journals={journals}
+                    saving={noteSaving}
+                    onTitleChange={(id, title) => updateNote(id, title, selectedNote.content)}
+                    onContentChange={(id, title, noteContent) => updateNote(id, title, noteContent)}
+                    onJumpToJournal={date => { setLeftTab('journal'); selectDate(date); }}
+                    onJumpToNote={async (noteId) => {
+                      const { getNote } = await import('./lib/db');
+                      const detail = await getNote(noteId);
+                      if (detail) selectNote(detail);
+                    }}
+                  />
+                ) : (
+                  <div className="flex-1 flex items-center justify-center text-gray-600 text-sm">
+                    選擇或新增筆記
+                  </div>
+                )}
+              </>
+            )}
           </>
         )}
 
