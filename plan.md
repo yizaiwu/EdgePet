@@ -359,7 +359,7 @@ evo_progress = floor(
 | 聊天歷史條數     | number input  | `settings.chat_history_limit`    |
 | 深色/淺色主題    | toggle        | `settings.theme`                 |
 | 清除對話紀錄     | button        | 點擊後顯示確認對話框（「確定要清除所有對話紀錄嗎？此操作無法復原，且不影響進化進度計數。」），確認後**僅清空 `chat_messages` 表**；`pet.chat_count` 不重置（聊天記錄是顯示用途，`chat_count` 是成長計數，兩者獨立） |
-| 筆記資料夾       | text + button | `settings.notes_folder`（顯示目前路徑 + `選擇資料夾` 按鈕；呼叫 `tauri-plugin-dialog` 取路徑後 invoke `set_notes_folder`）**步驟 13 才加入** |
+| 筆記資料夾       | text + button | `settings.notes_folder`（顯示目前路徑 + `選擇資料夾` 按鈕；呼叫 `tauri-plugin-dialog` 取路徑後 invoke `set_notes_folder`） |
 
 > ⚠️ API Key 以明文存入 SQLite，請勿截圖或將資料庫檔案上傳至雲端。
 
@@ -409,6 +409,7 @@ evo_progress = floor(
 | `toggle_cron_task` | `{ id }` | `()` |
 | `delete_cron_task` | `{ id }` | `()` |
 | `get_task_logs` | `{ task_id }` | `Vec<TaskLog>` |
+| `run_cron_task` | `{ id }` | `()` |
 
 - 所有 command 回傳 `Result<T, String>`，前端統一用 `invoke<T>()` 並 catch error。
 - **AI 串流完全在前端 JS 執行，不走 Tauri event bus**：`lib/ai.ts` 包裝函式 `sendChat(message, onChunk, onDone)`，ChatWindow 轉入 callback 接收逆字尊；本地 Worker 模式與遠端 `streamText` 模式共用相同函式簽名。Tauri event bus（`emit` / `listen`）甲方 AI 不使用（前端 `emit` 對前端 `listen` 在 Tauri v2 不通；正確方向為 Rust → JS）。`send_chat` 不是 Rust command，已從上表移除。

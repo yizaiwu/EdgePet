@@ -34,7 +34,7 @@ src/
 │   ├── NoteEditor/       # 中欄：筆記編輯器（title input + MDEditor + [[autocomplete]]）
 │   ├── BacklinksPanel/   # 反向連結面板（折疊式，日誌/筆記共用）
 │   ├── TasksView/        # Tasks Tab：全幅 Todo 列表
-│   ├── ScheduleView/     # Schedule Tab：Cron 排程三欄介面
+│   ├── ScheduleView/     # Schedule Tab：Cron 排程三欄（任務清單 ｜ 詳情 ｜ 執行記錄）
 │   ├── CrmView/          # CRM Tab：三欄（聯絡人清單 ｜ 聯絡人詳情 ｜ 互動記錄）（待實作）
 │   ├── PetPanel/         # 右上：寵物狀態卡（屬性條、進化進度、⚙ 設定）
 │   │   └── SettingsModal.tsx  # AI 設定、主題、筆記資料夾

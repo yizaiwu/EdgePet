@@ -19,6 +19,7 @@ export default function SettingsModal({ pet, onClose }: Props) {
   const [histLimit,   setHistLimit]   = useState('20');
   const [theme,       setTheme]       = useState('dark');
   const [notesFolder, setNotesFolder] = useState('');
+  const [workerReset, setWorkerReset] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -124,8 +125,16 @@ export default function SettingsModal({ pet, onClose }: Props) {
               className="bg-gray-700 rounded px-2 py-1.5 text-white text-xs outline-none focus:ring-1 focus:ring-purple-500"
               value={modelPath}
               onChange={e => setModelPath(e.target.value)}
-              onBlur={async () => { await save('model_path', modelPath); reloadWorker(); }}
+              onBlur={async () => {
+                await save('model_path', modelPath);
+                reloadWorker();
+                setWorkerReset(true);
+                setTimeout(() => setWorkerReset(false), 3000);
+              }}
             />
+            {workerReset && (
+              <p className="text-xs text-green-400 mt-0.5">Worker 已重置，下次對話將重新載入模型</p>
+            )}
           </label>
         )}
 

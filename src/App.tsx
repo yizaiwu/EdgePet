@@ -74,7 +74,6 @@ export default function App() {
               today={today}
               onSelect={date => { selectDate(date); }}
               onDelete={handleDelete}
-              onNewToday={() => selectDate(today)}
             />
             {leftTab === 'journal' && (
               <JournalEditor

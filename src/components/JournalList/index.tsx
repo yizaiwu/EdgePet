@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import type { JournalEntry } from '../../lib/types';
 
 export type LeftTab = 'journal' | 'notes';
@@ -10,14 +11,20 @@ interface Props {
   today: string;
   onSelect: (date: string) => void;
   onDelete: (id: number, date: string) => void;
-  onNewToday: () => void;
 }
 
 export default function JournalList({
   leftTab, onLeftTabChange,
-  journals, selectedDate, today, onSelect, onDelete, onNewToday,
+  journals, selectedDate, today, onSelect, onDelete,
 }: Props) {
-  const hasToday = journals.some(j => j.date === today);
+  const dateInputRef = useRef<HTMLInputElement>(null);
+
+  function handleNewJournal() {
+    if (dateInputRef.current) {
+      dateInputRef.current.value = today;
+      dateInputRef.current.showPicker?.();
+    }
+  }
 
   return (
     <aside className="w-44 shrink-0 flex flex-col bg-gray-900 border-r border-gray-700 h-full">
@@ -50,15 +57,19 @@ export default function JournalList({
         <>
           <div className="flex items-center justify-between px-3 py-2 border-b border-gray-700">
             <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider">日誌</span>
-            {!hasToday && (
-              <button
-                onClick={onNewToday}
-                title="新增今日日誌"
-                className="text-purple-400 hover:text-purple-300 text-lg leading-none"
-              >
-                +
-              </button>
-            )}
+            <button
+              onClick={handleNewJournal}
+              title="新增日誌"
+              className="text-purple-400 hover:text-purple-300 text-lg leading-none"
+            >
+              +
+            </button>
+            <input
+              ref={dateInputRef}
+              type="date"
+              className="absolute w-0 h-0 opacity-0 pointer-events-none"
+              onChange={e => { if (e.target.value) onSelect(e.target.value); }}
+            />
           </div>
           <ul className="flex-1 overflow-y-auto py-1">
             {journals.length === 0 && (
