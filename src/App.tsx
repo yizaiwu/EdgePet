@@ -1,32 +1,18 @@
-import { useEffect, useState } from 'react';
-import { listen } from '@tauri-apps/api/event';
 import '@uiw/react-md-editor/markdown-editor.css';
 
 import JournalList   from './components/JournalList';
 import JournalEditor from './components/JournalEditor';
-import { getPet }    from './lib/db';
+import PetPanel      from './components/PetPanel';
+import { usePet }    from './hooks/usePet';
 import { useJournal } from './hooks/useJournal';
-import type { Pet }  from './lib/types';
 
 export default function App() {
-  const [pet, setPet] = useState<Pet | null>(null);
-
-  const fetchPet = async () => {
-    const p = await getPet();
-    setPet(p);
-  };
-
-  useEffect(() => {
-    fetchPet();
-    // 訂閱 Rust 端 emit("pet:updated") 事件
-    const unlisten = listen('pet:updated', () => { fetchPet(); });
-    return () => { unlisten.then(fn => fn()); };
-  }, []);
+  const { pet, refetch } = usePet();
 
   const {
     journals, selectedDate, content, saving, today,
     selectDate, setContent, handleDelete,
-  } = useJournal(pet, fetchPet);
+  } = useJournal(pet, refetch);
 
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-gray-950 text-white select-none">
@@ -48,12 +34,10 @@ export default function App() {
         onChange={setContent}
       />
 
-      {/* 右欄：寵物 Panel + 聊天（步驟 5/6 填入） */}
-      <aside className="w-72 shrink-0 flex flex-col border-l border-gray-700 bg-gray-900">
-        <div className="flex-1 flex items-center justify-center text-gray-600 text-sm">
-          寵物面板（步驟 5）
-        </div>
-        <div className="h-64 border-t border-gray-700 flex items-center justify-center text-gray-600 text-sm">
+      {/* 右欄：寵物 Panel + 聊天（步驟 6 填入） */}
+      <aside className="w-72 shrink-0 flex flex-col border-l border-gray-700 bg-gray-900 overflow-hidden">
+        <PetPanel pet={pet} />
+        <div className="h-64 shrink-0 border-t border-gray-700 flex items-center justify-center text-gray-600 text-sm">
           AI 聊天（步驟 6）
         </div>
       </aside>
