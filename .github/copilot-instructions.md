@@ -310,5 +310,7 @@ pnpm tauri build
 | fix | ✅ | `16540de` | 新增「選擇資料夾」對話框（tauri-plugin-dialog） |
 | fix | ✅ | `ba0504b` | PetPanel 動態 emoji + cronTaskCount + ring-2 |
 | fix | ✅ | `a23992d` | Worker 重載（reloadWorker）+ ONNX 下載進度顯示 |
+| fix | ✅ | `09a08f9` | 修復 useCronRunner stale tasks + 更新 copilot-instructions.md |
+| fix | ✅ | `885015a` | 日誌日期選擇器 + SettingsModal Worker 重置提示 + 文件修正 |
 
 **所有計劃功能均已完成。**

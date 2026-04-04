@@ -17,7 +17,7 @@ EdgePet 是一個 Windows 桌面寵物應用程式，靈感來自 CodePilot 的�
 | Scheduling | Rust `tokio::time` + [`cron`](https://crates.io/crates/cron) crate（`src-tauri` 自實作排程，無第三方 Tauri 插件） |
 | Local AI | Transformers.js（ONNX Runtime，CPU 模式）+ 模型：`onnx-community/Qwen3-0.6B-ONNX`（首次啟動需網路下載 ~600 MB，快取後完全離線） |
 | Remote AI | `@ai-sdk/openai`（OpenAI-compatible，讀取 SQLite `settings` 表設定） |
-| AI 介面 | Vercel AI SDK `streamText`（**僅遠端模式**）；本地 ONNX 模式按 Worker callback 逆 token 回傳；兩者共用 `sendChat(message, onChunk, onDone)` 函式簽名，不經 Tauri event bus |
+| AI 介面 | Vercel AI SDK `streamText`（**僅遠端模式**）；本地 ONNX 模式按 Worker callback 逐 token 回傳；兩者共用 `sendChat(message, history, pet, onChunk, onDone, onStatus?)` 函式簽名，不經 Tauri event bus |
 | Markdown 編輯器 | `@uiw/react-md-editor`（WYSIWYG 所見即所得） |
 | 視窗管理 | Tauri Tray API（最小化到系統匣） |
 | 檔案讀寫 | Rust `std::fs`（.md 備份輸出，`notes.rs` 直接呼叫，無需額外 plugin） |
@@ -383,15 +383,19 @@ evo_progress = floor(
 | Command | 參數 | 返回值 |
 |---------|------|--------|
 | `get_pet` | — | `Pet` |
-| `save_journal` | `{ date, content }` | `()` |
+| `update_pet` | `{ name?, ... }` | `()` |
+| `hatch_pet` | — | `Pet` |
 | `get_journals` | — | `Vec<JournalMeta>`（`{ id, date }`） |
 | `get_journal` | `{ date }` | `Option<Journal>` |
-| `hatch_pet` | — | `Pet` |
+| `save_journal` | `{ date, content }` | `()` |
+| `delete_journal` | `{ id }` | `()` |
+| `get_chat_messages` | — | `Vec<ChatMessage>` |
+| `add_chat_message` | `{ role, content }` | `ChatMessage` |
+| `clear_chat_messages` | — | `()` |
 | `check_evolution` | — | `EvoResult`（`{ evolved, new_rarity }`） |
 | `run_heartbeat` | — | `HeartbeatResult` |
-| `get_settings` | — | `Vec<Setting>` |
+| `get_setting` | `{ key }` | `Option<String>` |
 | `set_setting` | `{ key, value }` | `()` |
-| `clear_chat_messages` | — | `()` |
 | `get_notes` | — | `Vec<NoteSummary>`（`{ id, title, tags, updated_at }`） |
 | `get_note` | `{ id }` | `Option<NoteDetail>`（含 `content`） |
 | `create_note` | `{ title, content }` | `NoteDetail` |
@@ -410,9 +414,16 @@ evo_progress = floor(
 | `delete_cron_task` | `{ id }` | `()` |
 | `get_task_logs` | `{ task_id }` | `Vec<TaskLog>` |
 | `run_cron_task` | `{ id }` | `()` |
+| `get_contacts` | — | `Vec<Contact>` |
+| `create_contact` | `{ name, company, role, email, phone, notes }` | `Contact` |
+| `update_contact` | `{ id, name, company, role, email, phone, notes }` | `()` |
+| `delete_contact` | `{ id }` | `()` |
+| `get_interactions` | `{ contact_id }` | `Vec<Interaction>` |
+| `create_interaction` | `{ contact_id, type, summary, happened_at, follow_up_date? }` | `Interaction` |
+| `delete_interaction` | `{ id }` | `()` |
 
 - 所有 command 回傳 `Result<T, String>`，前端統一用 `invoke<T>()` 並 catch error。
-- **AI 串流完全在前端 JS 執行，不走 Tauri event bus**：`lib/ai.ts` 包裝函式 `sendChat(message, onChunk, onDone)`，ChatWindow 轉入 callback 接收逆字尊；本地 Worker 模式與遠端 `streamText` 模式共用相同函式簽名。Tauri event bus（`emit` / `listen`）甲方 AI 不使用（前端 `emit` 對前端 `listen` 在 Tauri v2 不通；正確方向為 Rust → JS）。`send_chat` 不是 Rust command，已從上表移除。
+- **AI 串流完全在前端 JS 執行，不走 Tauri event bus**：`lib/ai.ts` 包裝函式 `sendChat(message, history, pet, onChunk, onDone, onStatus?)`，本地 Worker 模式與遠端 `streamText` 模式共用相同函式簽名。Tauri event bus（`emit` / `listen`）甲方 AI 不使用（前端 `emit` 對前端 `listen` 在 Tauri v2 不通；正確方向為 Rust → JS）。`send_chat` 不是 Rust command，已從上表移除。
 
 ### 任務連動（後期）
 - 完成任務 → 屬性加成 + 進化進度推進
