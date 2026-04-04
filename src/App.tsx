@@ -15,7 +15,9 @@ import ScheduleView  from './components/ScheduleView';
 import { usePet }    from './hooks/usePet';
 import { useJournal } from './hooks/useJournal';
 import { useNotes }  from './hooks/useNotes';
-import type { Pet }  from './lib/types';
+import { useCronRunner } from './hooks/useCronRunner';
+import type { Pet, CronTask }  from './lib/types';
+import { getCronTasks } from './lib/db';
 
 export default function App() {
   const { pet, loading, refetch } = usePet();
@@ -33,6 +35,10 @@ export default function App() {
     notes, selectedNote, noteSaving,
     loadNotes, selectNote, addNote, updateNote,
   } = useNotes();
+
+  const [cronTasks, setCronTasks] = useState<CronTask[]>([]);
+  useEffect(() => { getCronTasks().then(setCronTasks); }, []);
+  useCronRunner(cronTasks);
 
   useEffect(() => { loadNotes(); }, [loadNotes]);
 

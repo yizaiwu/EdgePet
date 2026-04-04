@@ -416,8 +416,47 @@ evo_progress = floor(
 ### 任務連動（後期）
 - 完成任務 → 屬性加成 + 進化進度推進
 
-### CRM（後期）
-- 管理客戶聯絡人、互動紀錄 → 觸發寵物成長
+### CRM 系統（Phase B）
+
+> 白板 Tab 已決定修改為 CRM Tab，Tab 區數量不變。
+
+#### Schema（migration `005_add_crm.sql`）
+
+```sql
+CREATE TABLE contacts (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  name       TEXT NOT NULL,
+  company    TEXT NOT NULL DEFAULT '',
+  role       TEXT NOT NULL DEFAULT '',
+  email      TEXT NOT NULL DEFAULT '',
+  phone      TEXT NOT NULL DEFAULT '',
+  notes      TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE TABLE interactions (
+  id             INTEGER PRIMARY KEY AUTOINCREMENT,
+  contact_id     INTEGER NOT NULL REFERENCES contacts(id),
+  type           TEXT NOT NULL DEFAULT 'note',  -- 'note' | 'call' | 'meeting' | 'email'
+  summary        TEXT NOT NULL DEFAULT '',
+  happened_at    TEXT NOT NULL,
+  follow_up_date TEXT,   -- 非空 → 自動 INSERT INTO todos（標題「跟進：{contact.name}」）
+  created_at     TEXT NOT NULL
+);
+-- ALTER TABLE pet ADD COLUMN last_crm_date TEXT
+```
+
+#### Rust Commands（`src-tauri/src/commands/crm.rs`）
+- `get_contacts`, `create_contact`, `update_contact`, `delete_contact`
+- `get_interactions`（by contact_id）, `create_interaction`, `delete_interaction`
+- `create_interaction`：`follow_up_date` 非空 → `INSERT INTO todos`；`last_crm_date ≠ today` → `creativity +1` + `emit("pet:updated")`
+
+#### 前端實作
+- `src/lib/types.ts`：加 `Contact`、`Interaction` interface
+- `src/lib/db.ts`：7 個 CRM invoke 封裝
+- `src/components/CrmView/index.tsx`：三欄（聯絡人清單 ｜ 聯絡人詳情 ｜ 互動記錄）
+- `src/components/TabBar/index.tsx`：`'whiteboard'` → `'crm'`，顯示 `📇 CRM`
+- `src/App.tsx`：白板占位替換為 `<CrmView onTodoAdded={refetchTodos} />`
 
 ### 筆記與雙向連結系統
 
@@ -477,9 +516,9 @@ evo_progress = floor(
 - 更改筆記標題時：以 Tauri fs `rename` 重命名舊 .md 檔案
 - 舊標題 `[[...]]` 引用**不自動替換**（顯示提示提醒使用者手動檢查），避免批次改寫風險
 
-#### 白板 Tab（暫不實作）
-- 設計稿 6–8 展示 `[筆記 | 日誌 | 任務 | 白板]` 四 Tab 工作台
-- 本次實作筆記與雙向連結；**白板 Tab** 保留 UI 佔位，點擊顯示「即將推出」
+#### CRM Tab（原白板 Tab）
+- 決定將白板 Tab 直接替換為 **CRM 系統**，Tab 區數量不變，顯示 `📇 CRM`
+- Tab 型別 `'whiteboard'` 改為 `'crm'`，內容待步驟 12 CRM 系統實作後啟用
 
 ---
 
@@ -548,32 +587,20 @@ evo_progress = floor(
         ran_at     TEXT    NOT NULL
       );
       ```
-12. 🔲 CRM 系統（後期）
-13. 🔲 筆記系統 + 雙向連結（參考設計稿 4–8 及 Hyday）
-    - **Phase 1 資料層**
-      - 新增 migration `004_add_notes.sql`（`notes` 表、`note_links` 表、`pet.last_note_date`、`settings.notes_folder`）
-      - 新增 `src-tauri/src/commands/notes.rs`（`get_notes`、`get_note`、`create_note`、`save_note`、`delete_note`、`get_backlinks`、`set_notes_folder`）
-      - `save_note` / `save_journal` 儲存時解析 `[[...]]`、差異更新 `note_links`
-      - `save_note` 同時呼叫 `parseTags(content)` 解析 `#tag`，以 JSON 格式序列化後存入 `notes.tags`（UI NotesList 的 tags badges 依此欄位渲染）
-      - `create_note` 與 `save_note` 均在 `last_note_date ≠ today` 時觸發 `insight +1`、`last_note_date = today`；`emit("pet:updated")`（「建立或儲存」皆計分，與成長連動表格一致）
-    - **Phase 2 前端 Lib**
-      - `src/lib/notes.ts`：封裝所有 notes invoke，型別 `NoteSummary`、`NoteDetail`、`BacklinkItem`
-      - `src/lib/backlinks.ts`：`parseLinks(content)` regex 解析 `[[...]]`；`parseTags(content)` 解析 `#tag`
-    - **Phase 3 UI 元件**
-      - 修改 `src/components/JournalList/`：加 `[日誌] [筆記]` Tab bar
-      - 新增 `src/components/NotesList/`：卡片列表 + 搜尋 + 新增按鈕
-      - 修改 `src/components/JournalEditor/`：筆記模式加頂部 title input；`[[` 觸發 autocomplete overlay
-      - 新增 `src/components/BacklinksPanel/`：折疊式反向連結面板（底部）
-    - **Phase 4 設定頁整合**
-      - Settings Modal 新增「筆記資料夾」列（顯示路徑 + `選擇資料夾` 按鈕）
-      - 呼叫 `set_notes_folder` → 開啟系統資料夾選擇器
-    - **Verification**
-      1. 建立筆記 → 對應 .md 出現在 `notes_folder`
-      2. 日誌輸入 `[[筆記標題]]` → autocomplete → 選擇 → BacklinksPanel 顯示此日誌
-      3. 筆記輸入 `[[2026-04-04]]` → 日誌頁 BacklinksPanel 顯示此筆記
-      4. 確認 `insight` 當日最多 +1（當日第二次以上儲存不計分；`last_note_date` 已為 today 則跳過）
-      5. 刪除筆記 → `note_links` 清除、.md 備份刪除
-14. 🔲 伙伴系統（後期）
+A1. 🔲 Tray Icon 系統匣（Phase A1）
+    - `src-tauri/Cargo.toml`：加入 `tauri-plugin-tray`
+    - `src-tauri/capabilities/default.json`：加入 `"tray-icon:default"`
+    - `src-tauri/src/lib.rs`：初始化 tray（右鍵選單：顯示 EdgePet / 結束）+ 監聽 `on_window_event` CloseRequested → `window.hide()`
+A2. 🔲 Cron 自動執行（Phase A2）
+    - `pnpm add cron-parser`
+    - 新建 `src/hooks/useCronRunner.ts`：`setInterval` 60s + cron-parser 比對 + `last_run_at` 防重複
+    - `src/App.tsx`：掛載 `useCronRunner(cronTasks)`
+12. 🔲 CRM 系統（Phase B）
+    - 資料層：新增 migration `005_add_crm.sql`（contacts、interactions 表 + last_crm_date）
+    - Rust：`src-tauri/src/commands/crm.rs`（CRUD + follow_up todo 自動建立 + creativity +1/日）
+    - 前端：Contact/Interaction 型別 + db.ts + CrmView 三欄 + TabBar 白板→CRM
+13. ✅ 筆記系統 + 雙向連結（commit `c7001ad`）
+14. ✅ 伙伴系統 = 寵物聊天（步驟 6 `ChatWindow` 已完成，無需額外實作）
 
 ---
 
