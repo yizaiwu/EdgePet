@@ -3,7 +3,7 @@
  * 所有 SQLite CRUD 操作的唯一前端入口，透過 invoke() 呼叫 Rust commands。
  */
 import { invoke } from '@tauri-apps/api/core';
-import type { Pet, PetMutable, JournalEntry, ChatMessage } from './types';
+import type { Pet, PetMutable, JournalEntry, ChatMessage, Todo } from './types';
 
 // ── Pet ────────────────────────────────────────────────────────────────────
 
@@ -82,7 +82,23 @@ export async function getSetting(key: string): Promise<string | null> {
 export async function setSetting(key: string, value: string): Promise<void> {
   return invoke('set_setting', { key, value });
 }
+// ── Todo ────────────────────────────────────────────────────────────────────────────
 
+export async function getTodos(): Promise<Todo[]> {
+  return invoke<Todo[]>('get_todos');
+}
+export async function createTodo(title: string, priority: 'normal' | 'high' = 'normal'): Promise<Todo> {
+  return invoke<Todo>('create_todo', { title, priority });
+}
+export async function toggleTodo(id: number, petRefetch: boolean): Promise<void> {
+  return invoke('toggle_todo', { id, petRefetch });
+}
+export async function updateTodo(id: number, priority: 'normal' | 'high'): Promise<void> {
+  return invoke('update_todo', { id, priority });
+}
+export async function deleteTodo(id: number): Promise<void> {
+  return invoke('delete_todo', { id });
+}
 // ── Heartbeat ──────────────────────────────────────────────────────────────
 
 /** 執行心跳：5 項屬性各 +1；當日已執行則回傳 skipped: true */

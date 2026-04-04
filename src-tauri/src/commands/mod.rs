@@ -4,3 +4,4 @@ pub mod heartbeat;
 pub mod journal;
 pub mod pet;
 pub mod settings;
+pub mod todos;

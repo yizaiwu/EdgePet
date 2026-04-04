@@ -32,6 +32,16 @@ export interface JournalEntry {
   updated_at: string;
 }
 
+/** 待辦事項（對應 SQLite todos 表） */
+export interface Todo {
+  id: number;
+  title: string;
+  is_done: number;  // 0 | 1
+  priority: 'normal' | 'high';
+  done_at: string | null;
+  created_at: string;
+}
+
 /** AI 對話訊息（對應 SQLite chat_messages 表） */
 export interface ChatMessage {
   id: number;

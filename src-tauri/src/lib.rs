@@ -43,6 +43,15 @@ pub fn run() {
                     }
                 }
 
+                // Migration v2
+                let migration_sql_2 = include_str!("../migrations/002_add_todos.sql");
+                for stmt in migration_sql_2.split(';') {
+                    let stmt = stmt.trim();
+                    if !stmt.is_empty() {
+                        let _ = sqlx::query(stmt).execute(&pool).await;
+                    }
+                }
+
                 app_handle.manage(AppDb(pool));
                 app_handle
                     .emit("app:ready", ())
@@ -66,6 +75,11 @@ pub fn run() {
             commands::settings::set_setting,
             commands::heartbeat::run_heartbeat,
             commands::evolution::check_evolution,
+            commands::todos::get_todos,
+            commands::todos::create_todo,
+            commands::todos::toggle_todo,
+            commands::todos::update_todo,
+            commands::todos::delete_todo,
         ])
         .run(tauri::generate_context!())
         .expect("Tauri 應用程式執行失敗");
