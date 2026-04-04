@@ -8,6 +8,7 @@ import PetPanel      from './components/PetPanel';
 import ChatWindow    from './components/ChatWindow';
 import EggScreen     from './components/EggScreen';
 import TasksView     from './components/TasksView';
+import ScheduleView  from './components/ScheduleView';
 import { usePet }    from './hooks/usePet';
 import { useJournal } from './hooks/useJournal';
 import type { Pet }  from './lib/types';
@@ -68,9 +69,7 @@ export default function App() {
         )}
 
         {activeTab === 'schedule' && (
-          <div className="flex-1 flex items-center justify-center text-gray-500 text-sm">
-            排程功能（步驟 11）
-          </div>
+          <ScheduleView />
         )}
 
         {activeTab === 'whiteboard' && (

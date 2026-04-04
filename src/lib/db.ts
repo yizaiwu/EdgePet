@@ -3,7 +3,7 @@
  * 所有 SQLite CRUD 操作的唯一前端入口，透過 invoke() 呼叫 Rust commands。
  */
 import { invoke } from '@tauri-apps/api/core';
-import type { Pet, PetMutable, JournalEntry, ChatMessage, Todo } from './types';
+import type { Pet, PetMutable, JournalEntry, ChatMessage, Todo, CronTask, TaskLog } from './types';
 
 // ── Pet ────────────────────────────────────────────────────────────────────
 
@@ -121,4 +121,24 @@ export interface EvoResult {
 /** 檢查並執行進化；Rust 端會 emit("pet:updated") */
 export async function checkEvolution(): Promise<EvoResult> {
   return invoke('check_evolution');
+}
+
+// ── Cron ────────────────────────────────────────────────────────────────────
+export async function getCronTasks(): Promise<CronTask[]> {
+  return invoke<CronTask[]>('get_cron_tasks');
+}
+export async function createCronTask(name: string, cronExpr: string, actionType: string): Promise<CronTask> {
+  return invoke<CronTask>('create_cron_task', { name, cronExpr, actionType });
+}
+export async function toggleCronTask(id: number): Promise<void> {
+  return invoke('toggle_cron_task', { id });
+}
+export async function deleteCronTask(id: number): Promise<void> {
+  return invoke('delete_cron_task', { id });
+}
+export async function getTaskLogs(taskId: number): Promise<TaskLog[]> {
+  return invoke<TaskLog[]>('get_task_logs', { taskId });
+}
+export async function runCronTask(id: number): Promise<unknown> {
+  return invoke('run_cron_task', { id });
 }

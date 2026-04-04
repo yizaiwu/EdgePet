@@ -52,6 +52,15 @@ pub fn run() {
                     }
                 }
 
+                // Migration v3
+                let migration_sql_3 = include_str!("../migrations/003_add_cron_tasks.sql");
+                for stmt in migration_sql_3.split(';') {
+                    let stmt = stmt.trim();
+                    if !stmt.is_empty() {
+                        let _ = sqlx::query(stmt).execute(&pool).await;
+                    }
+                }
+
                 app_handle.manage(AppDb(pool));
                 app_handle
                     .emit("app:ready", ())
@@ -80,6 +89,12 @@ pub fn run() {
             commands::todos::toggle_todo,
             commands::todos::update_todo,
             commands::todos::delete_todo,
+            commands::cron::get_cron_tasks,
+            commands::cron::create_cron_task,
+            commands::cron::toggle_cron_task,
+            commands::cron::delete_cron_task,
+            commands::cron::get_task_logs,
+            commands::cron::run_cron_task,
         ])
         .run(tauri::generate_context!())
         .expect("Tauri 應用程式執行失敗");

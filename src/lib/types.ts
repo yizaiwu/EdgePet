@@ -42,6 +42,26 @@ export interface Todo {
   created_at: string;
 }
 
+/** Cron 排程任務（對應 SQLite cron_tasks 表） */
+export interface CronTask {
+  id: number;
+  name: string;
+  cron_expr: string;
+  action_type: string;
+  is_enabled: number;  // 0 | 1
+  last_run_at: string | null;
+  created_at: string;
+}
+
+/** 排程執行記錄（對應 SQLite task_logs 表） */
+export interface TaskLog {
+  id: number;
+  task_id: number;
+  status: string;
+  result: string | null;
+  ran_at: string;
+}
+
 /** AI 對話訊息（對應 SQLite chat_messages 表） */
 export interface ChatMessage {
   id: number;
