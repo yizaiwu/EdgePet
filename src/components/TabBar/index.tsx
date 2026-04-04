@@ -1,4 +1,4 @@
-export type AppTab = 'journal' | 'tasks' | 'schedule' | 'whiteboard';
+export type AppTab = 'journal' | 'tasks' | 'schedule' | 'crm';
 
 interface Props {
   active: AppTab;
@@ -9,7 +9,7 @@ const TABS: { id: AppTab; label: string }[] = [
   { id: 'journal',    label: '📓 日誌' },
   { id: 'tasks',      label: '✅ 任務' },
   { id: 'schedule',   label: '📋 排程' },
-  { id: 'whiteboard', label: '🖊 白板' },
+  { id: 'crm',        label: '📇 CRM' },
 ];
 
 export default function TabBar({ active, onChange }: Props) {

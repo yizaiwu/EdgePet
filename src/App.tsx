@@ -12,6 +12,7 @@ import ChatWindow    from './components/ChatWindow';
 import EggScreen     from './components/EggScreen';
 import TasksView     from './components/TasksView';
 import ScheduleView  from './components/ScheduleView';
+import CrmView       from './components/CrmView';
 import { usePet }    from './hooks/usePet';
 import { useJournal } from './hooks/useJournal';
 import { useNotes }  from './hooks/useNotes';
@@ -133,11 +134,8 @@ export default function App() {
           <ScheduleView />
         )}
 
-        {activeTab === 'whiteboard' && (
-          <div className="flex-1 flex items-center justify-center flex-col gap-2 text-gray-500 text-sm">
-            <span className="text-3xl">🖊</span>
-            即將推出
-          </div>
+        {activeTab === 'crm' && (
+          <CrmView onTodoAdded={refetch} />
         )}
 
         {/* 右欄：永遠顯示 */}

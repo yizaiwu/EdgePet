@@ -72,6 +72,15 @@ pub fn run() {
                     }
                 }
 
+                // Migration v5
+                let migration_sql_5 = include_str!("../migrations/005_add_crm.sql");
+                for stmt in migration_sql_5.split(';') {
+                    let stmt = stmt.trim();
+                    if !stmt.is_empty() {
+                        let _ = sqlx::query(stmt).execute(&pool).await;
+                    }
+                }
+
                 app_handle.manage(AppDb(pool));
                 app_handle
                     .emit("app:ready", ())
@@ -154,6 +163,13 @@ pub fn run() {
             commands::notes::delete_note,
             commands::notes::get_backlinks,
             commands::notes::set_notes_folder,
+            commands::crm::get_contacts,
+            commands::crm::create_contact,
+            commands::crm::update_contact,
+            commands::crm::delete_contact,
+            commands::crm::get_interactions,
+            commands::crm::create_interaction,
+            commands::crm::delete_interaction,
         ])
         .run(tauri::generate_context!())
         .expect("Tauri 應用程式執行失敗");

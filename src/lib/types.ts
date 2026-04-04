@@ -97,3 +97,27 @@ export interface BacklinkItem {
   target_ref: string;
   context: string;
 }
+
+/** CRM 聯絡人 */
+export interface Contact {
+  id: number;
+  name: string;
+  company: string;
+  role: string;
+  email: string;
+  phone: string;
+  notes: string;
+  created_at: string;
+  updated_at: string;
+}
+
+/** CRM 互動記錄 */
+export interface Interaction {
+  id: number;
+  contact_id: number;
+  interaction_type: string;  // 'note' | 'call' | 'meeting' | 'email'
+  summary: string;
+  happened_at: string;
+  follow_up_date: string | null;
+  created_at: string;
+}

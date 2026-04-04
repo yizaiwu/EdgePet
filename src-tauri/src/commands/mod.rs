@@ -1,4 +1,5 @@
 pub mod chat;
+pub mod crm;
 pub mod cron;
 pub mod evolution;
 pub mod heartbeat;

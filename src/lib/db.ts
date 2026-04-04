@@ -3,7 +3,7 @@
  * 所有 SQLite CRUD 操作的唯一前端入口，透過 invoke() 呼叫 Rust commands。
  */
 import { invoke } from '@tauri-apps/api/core';
-import type { Pet, PetMutable, JournalEntry, ChatMessage, Todo, CronTask, TaskLog, NoteSummary, NoteDetail, BacklinkItem } from './types';
+import type { Pet, PetMutable, JournalEntry, ChatMessage, Todo, CronTask, TaskLog, NoteSummary, NoteDetail, BacklinkItem, Contact, Interaction } from './types';
 
 // ── Pet ────────────────────────────────────────────────────────────────────
 
@@ -165,4 +165,42 @@ export async function getBacklinks(targetType: string, targetId: number): Promis
 }
 export async function setNotesFolder(path: string): Promise<void> {
   return invoke('set_notes_folder', { path });
+}
+
+// ── CRM ────────────────────────────────────────────────────────────────────
+
+export async function getContacts(): Promise<Contact[]> {
+  return invoke<Contact[]>('get_contacts');
+}
+export async function createContact(
+  name: string, company: string, role: string,
+  email: string, phone: string, notes: string,
+): Promise<Contact> {
+  return invoke<Contact>('create_contact', { name, company, role, email, phone, notes });
+}
+export async function updateContact(
+  id: number, name: string, company: string, role: string,
+  email: string, phone: string, notes: string,
+): Promise<void> {
+  return invoke('update_contact', { id, name, company, role, email, phone, notes });
+}
+export async function deleteContact(id: number): Promise<void> {
+  return invoke('delete_contact', { id });
+}
+export async function getInteractions(contactId: number): Promise<Interaction[]> {
+  return invoke<Interaction[]>('get_interactions', { contactId });
+}
+export async function createInteraction(
+  contactId: number,
+  interactionType: string,
+  summary: string,
+  happenedAt: string,
+  followUpDate: string | null,
+): Promise<Interaction> {
+  return invoke<Interaction>('create_interaction', {
+    contactId, interactionType, summary, happenedAt, followUpDate
+  });
+}
+export async function deleteInteraction(id: number): Promise<void> {
+  return invoke('delete_interaction', { id });
 }
