@@ -1,0 +1,145 @@
+/**
+ * src/lib/ai.ts
+ * EdgePet AI 唯一入口，支援雙模式：
+ *   - 本地 ONNX（Transformers.js，透過 Web Worker）
+ *   - 遠端 OpenAI-compatible（Vercel AI SDK streamText）
+ */
+
+import { getSetting } from './db';
+import type { Pet } from './types';
+
+let worker: Worker | null = null;
+
+function getWorker(): Worker {
+  if (!worker) {
+    worker = new Worker(
+      new URL('../workers/ai.worker.ts', import.meta.url),
+      { type: 'module' },
+    );
+  }
+  return worker;
+}
+
+/**
+ * 建置 system prompt。
+ * 若 customPrompt 非空則完全取代預設模板。
+ */
+function buildSystemPrompt(pet: Pet, customPrompt: string): string {
+  if (customPrompt.trim()) return customPrompt;
+  return (
+    `你是「${pet.name}」，一隻${pet.species}。` +
+    `你的個性：幽默 ${pet.humor}、創意 ${pet.creativity}、精確 ${pet.precision}、` +
+    `洞察 ${pet.insight}、耐心 ${pet.patience}。\n` +
+    `請以符合角色的口吻，用繁體中文簡短回答（3–5 句）。不要跳脫角色。/no_think`
+  );
+}
+
+/**
+ * 傳送聊天訊息，逐 chunk 回傳。
+ *
+ * @param message   使用者本次訊息
+ * @param history   對話歷史（已排序，不含本次訊息）
+ * @param pet       寵物資料，用於建置 system prompt
+ * @param onChunk   每收到一段文字時呼叫
+ * @param onDone    生成完成時呼叫
+ */
+export async function sendChat(
+  message: string,
+  history: Array<{ role: 'user' | 'assistant'; content: string }>,
+  pet: Pet,
+  onChunk: (text: string) => void,
+  onDone: () => void,
+): Promise<void> {
+  const [aiMode, modelPath, customPrompt, remoteUrl, remoteKey, remoteModel] =
+    await Promise.all([
+      getSetting('ai_mode'),
+      getSetting('model_path'),
+      getSetting('system_prompt'),
+      getSetting('remote_base_url'),
+      getSetting('remote_api_key'),
+      getSetting('remote_model'),
+    ]);
+
+  const systemPrompt = buildSystemPrompt(pet, customPrompt ?? '');
+  const messages = [
+    { role: 'system' as const, content: systemPrompt },
+    ...history,
+    { role: 'user' as const, content: message },
+  ];
+
+  if (aiMode === 'remote' && remoteUrl && remoteKey && remoteModel) {
+    await sendChatRemote(messages, remoteUrl, remoteKey, remoteModel, onChunk, onDone);
+  } else {
+    sendChatLocal(
+      messages,
+      modelPath ?? 'onnx-community/Qwen3-0.6B-ONNX',
+      onChunk,
+      onDone,
+    );
+  }
+}
+
+// ── 本地模式（Web Worker）─────────────────────────────────────────────────────
+
+function sendChatLocal(
+  messages: Array<{ role: string; content: string }>,
+  modelId: string,
+  onChunk: (text: string) => void,
+  onDone: () => void,
+): void {
+  const w = getWorker();
+
+  const handler = (e: MessageEvent) => {
+    const { type, text } = e.data as { type: string; text?: string };
+    if (type === 'chunk') {
+      if (text) onChunk(text);
+    } else if (type === 'status') {
+      // 忽略狀態文字；ChatWindow 顯示 "思考中…"
+    } else if (type === 'done') {
+      w.removeEventListener('message', handler);
+      onDone();
+    } else if (type === 'error') {
+      w.removeEventListener('message', handler);
+      onChunk(`\n\n[錯誤：${text ?? '未知錯誤'}]`);
+      onDone();
+    }
+  };
+
+  w.addEventListener('message', handler);
+  w.postMessage({ type: 'chat', payload: { messages, modelId } });
+}
+
+// ── 遠端模式（Vercel AI SDK streamText）───────────────────────────────────────
+
+async function sendChatRemote(
+  messages: Array<{ role: string; content: string }>,
+  baseURL: string,
+  apiKey: string,
+  model: string,
+  onChunk: (text: string) => void,
+  onDone: () => void,
+): Promise<void> {
+  try {
+    // 動態 import 讓遠端模式不影響本地模式的 bundle 體積
+    const { createOpenAI } = await import('@ai-sdk/openai');
+    const { streamText } = await import('ai');
+
+    const openai = createOpenAI({ baseURL, apiKey });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const result = await (streamText as unknown as (...args: any[]) => ReturnType<typeof streamText>)({
+      model: openai(model),
+      messages,
+      maxOutputTokens: 512,
+    });
+
+    for await (const delta of result.textStream) {
+      onChunk(delta);
+    }
+    onDone();
+  } catch (err) {
+    // 錯誤訊息不含 apiKey——僅顯示 err.message，不 log 任何設定值
+    const safeMsg = err instanceof Error ? err.message : String(err);
+    onChunk(`\n\n[遠端 AI 錯誤：${safeMsg}]`);
+    onDone();
+  }
+}
