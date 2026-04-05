@@ -59,10 +59,10 @@ src/
 
 src-tauri/
 ├── src/
-│   ├── lib.rs            # Tauri 主進程，初始化 DB pool，執行 migrations 001～005（005 待加入）
+│   ├── lib.rs            # Tauri 主進程，初始化 DB pool，執行 migrations 001～005；建立 data/{journals,crm,notes}/ 目錄
 │   ├── commands/
 │   │   ├── pet.rs        # get_pet, update_pet, hatch_pet
-│   │   ├── journal.rs    # get_journals, get_journal, save_journal（含 [[]] 解析）, delete_journal
+│   │   ├── journal.rs    # get_journals, get_journal, save_journal（含 [[]] 解析 + .md 備份）, delete_journal
 │   │   ├── chat.rs       # get_chat_messages, add_chat_message, clear_chat_messages
 │   │   ├── settings.rs   # get_setting, set_setting
 │   │   ├── heartbeat.rs  # run_heartbeat（每日去重，5 屬性 +1）
@@ -70,7 +70,7 @@ src-tauri/
 │   │   ├── todos.rs      # get_todos, create_todo, toggle_todo, update_todo, delete_todo
 │   │   ├── cron.rs       # get/create/toggle/delete_cron_task, get_task_logs, run_cron_task
 │   │   ├── notes.rs      # get_notes, get_note, create_note, save_note, delete_note, get_backlinks, set_notes_folder
-│   │   └── crm.rs        # get/create/update/delete_contact, get/create/delete_interaction
+│   │   └── crm.rs        # get/create/update/delete_contact, get/create/delete_interaction（含 .md 備份）
 │   └── mod.rs
 ├── migrations/
 │   ├── 001_initial.sql          # journals, chat_messages, heartbeat_logs, pet, settings
@@ -227,7 +227,7 @@ CREATE TABLE interactions (
 
 ### DB Pool 架構
 - `src-tauri/src/lib.rs` 以 `sqlx::SqlitePool` 手動初始化，管理 `AppDb` state
-- Migrations 以 `include_str!` 載入後 `split(';')` 逐句執行；001 用 `expect` 強制成功；002～004 用 `let _ = ...` 忽略錯誤（允許 `ALTER TABLE ADD COLUMN` 重複執行）
+- Migrations 以 `include_str!` 載入後 `split(';')` 逐句執行；001 用 `expect` 強制成功；002～005 用 `let _ = ...` 忽略錯誤（允許 `ALTER TABLE ADD COLUMN` 重複執行）
 - `tauri-plugin-sql` 保留在 Cargo.toml，供前端有需要時使用，但主要 DB 操作走 Rust commands
 
 ### 本地 AI / 外部 AI（雙模式）
@@ -240,7 +240,10 @@ CREATE TABLE interactions (
 - `save_note` / `save_journal` 儲存後自動解析 `[[...]]`，差異更新 `note_links`（先刪再插）
 - `[[` 觸發 autocomplete overlay，列出所有 `notes.title` + `journals.date`
 - 反向連結由 `get_backlinks(target_type, target_id)` 查詢，`BacklinksPanel` 元件渲染
-- 筆記備份：每次儲存/刪除自動同步至 `settings.notes_folder`（預設 `appdata/notes/`），檔名格式 `{title}_{id}.md`
+- **Markdown 備份**（三種資料皆有，IO 錯誤一律 `let _ =` 忽略，不阻斷主流程）：
+  - 筆記：`save_note`/`delete_note` 同步至 `settings.notes_folder`（預設 `data/notes/`），檔名 `{sanitized_title}_{id}.md`（空格及特殊字元替換為 `-`）
+  - 日誌：`save_journal`/`delete_journal` 同步至 `data/journals/{date}.md`（格式：`# YYYY-MM-DD\n\n{content}`）
+  - CRM：`create/update_contact`、`create/delete_interaction` 後重寫 `data/crm/{sanitized_name}_{id}.md`（含聯絡人基本資料 + 互動記錄時間線）；`delete_contact` 後刪除對應 .md
 - `title UNIQUE` 衝突：`create_note`/`save_note` 回傳 `Err("標題已存在")`；前端在 NotesList 新增時即時比對禁用確認按鈕
 
 ### 寵物成長觸發點
@@ -315,5 +318,6 @@ pnpm tauri build
 | fix | ✅ | `11c6db7` | docs: sendChat 簽名更新 + 補全 Invoke 表（含 CRM 命令） |
 | fix | ✅ | `06f4fe6` | Pet struct 補齊 last_todo/note/crm_date，修復 sqlx panic |
 | fix | ✅ | `966c346` | 可攜版路徑：SQLite + 筆記備份改存 exe 同層 `data/` 目錄 |
+| fix | ✅ | — | 日誌 & CRM Markdown 備份至 `data/journals/` 和 `data/crm/` |
 
-**所有計劃功能均已完成。**
+> 所有計劃功能均已完成。使用者資料（日誌、筆記、CRM）皆有 Markdown 備份至 `data/` 目錄，方便攜帶與轉移。

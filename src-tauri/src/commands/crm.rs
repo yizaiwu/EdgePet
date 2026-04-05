@@ -29,6 +29,81 @@ pub struct Interaction {
     pub created_at: String,
 }
 
+// ── .md 備份輔助函式 ─────────────────────────────────────────
+
+fn get_crm_dir() -> std::path::PathBuf {
+    std::env::current_exe()
+        .unwrap_or_default()
+        .parent()
+        .unwrap_or(std::path::Path::new("."))
+        .join("data")
+        .join("crm")
+}
+
+fn sanitize_crm_filename(name: &str, id: i64) -> String {
+    let safe: String = name
+        .chars()
+        .map(|c| if c.is_alphanumeric() || c == '-' || c == '_' || c == ' ' { c } else { '-' })
+        .collect::<String>()
+        .replace(' ', "-");
+    format!("{}_{}.md", safe, id)
+}
+
+async fn write_contact_md(pool: &sqlx::SqlitePool, contact_id: i64) {
+    let contact: Option<Contact> = sqlx::query_as::<_, Contact>(
+        "SELECT * FROM contacts WHERE id = ?"
+    )
+    .bind(contact_id)
+    .fetch_optional(pool)
+    .await
+    .ok()
+    .flatten();
+
+    let contact = match contact {
+        Some(c) => c,
+        None => return,
+    };
+
+    let interactions: Vec<Interaction> = sqlx::query_as::<_, Interaction>(
+        "SELECT id, contact_id, type AS interaction_type, summary, happened_at, follow_up_date, created_at
+         FROM interactions WHERE contact_id = ? ORDER BY happened_at ASC"
+    )
+    .bind(contact_id)
+    .fetch_all(pool)
+    .await
+    .unwrap_or_default();
+
+    let mut md = format!("# {}\n\n", contact.name);
+    md.push_str(&format!("- **公司**：{}\n", contact.company));
+    md.push_str(&format!("- **職位**：{}\n", contact.role));
+    md.push_str(&format!("- **Email**：{}\n", contact.email));
+    md.push_str(&format!("- **電話**：{}\n", contact.phone));
+    if !contact.notes.is_empty() {
+        md.push_str("\n## 備註\n\n");
+        md.push_str(&contact.notes);
+        md.push('\n');
+    }
+    if !interactions.is_empty() {
+        md.push_str("\n## 互動記錄\n");
+        for ia in &interactions {
+            md.push_str(&format!("\n### {} [{}]\n\n", ia.happened_at, ia.interaction_type));
+            md.push_str(&ia.summary);
+            md.push('\n');
+            if let Some(ref fu) = ia.follow_up_date {
+                if !fu.is_empty() {
+                    md.push_str(&format!("\n> 跟進日期：{}\n", fu));
+                }
+            }
+            md.push_str("\n---\n");
+        }
+    }
+
+    let dir = get_crm_dir();
+    let _ = std::fs::create_dir_all(&dir);
+    let filename = sanitize_crm_filename(&contact.name, contact.id);
+    let _ = std::fs::write(dir.join(filename), md);
+}
+
 // ── Contacts ──────────────────────────────────────────────────
 
 #[tauri::command]
@@ -62,10 +137,14 @@ pub async fn create_contact(
     .await
     .map_err(|e| e.to_string())?;
 
-    sqlx::query_as::<_, Contact>("SELECT * FROM contacts ORDER BY id DESC LIMIT 1")
+    let contact = sqlx::query_as::<_, Contact>("SELECT * FROM contacts ORDER BY id DESC LIMIT 1")
         .fetch_one(&db.0)
         .await
-        .map_err(|e| e.to_string())
+        .map_err(|e| e.to_string())?;
+
+    write_contact_md(&db.0, contact.id).await;
+
+    Ok(contact)
 }
 
 #[tauri::command]
@@ -89,6 +168,9 @@ pub async fn update_contact(
     .execute(&db.0)
     .await
     .map_err(|e| e.to_string())?;
+
+    write_contact_md(&db.0, id).await;
+
     Ok(())
 }
 
@@ -97,6 +179,13 @@ pub async fn delete_contact(
     db: tauri::State<'_, AppDb>,
     id: i64,
 ) -> Result<(), String> {
+    // 先取得 name 以備删除對應 .md 備份
+    let name: Option<(String,)> = sqlx::query_as("SELECT name FROM contacts WHERE id = ?")
+        .bind(id)
+        .fetch_optional(&db.0)
+        .await
+        .map_err(|e| e.to_string())?;
+
     sqlx::query("DELETE FROM interactions WHERE contact_id = ?")
         .bind(id)
         .execute(&db.0)
@@ -108,6 +197,13 @@ pub async fn delete_contact(
         .execute(&db.0)
         .await
         .map_err(|e| e.to_string())?;
+
+    // 删除對應 .md 備份
+    if let Some((n,)) = name {
+        let filename = sanitize_crm_filename(&n, id);
+        let _ = std::fs::remove_file(get_crm_dir().join(filename));
+    }
+
     Ok(())
 }
 
@@ -208,6 +304,8 @@ pub async fn create_interaction(
         app.emit("pet:updated", ()).map_err(|e: tauri::Error| e.to_string())?;
     }
 
+    write_contact_md(&db.0, contact_id).await;
+
     Ok(interaction)
 }
 
@@ -216,10 +314,23 @@ pub async fn delete_interaction(
     db: tauri::State<'_, AppDb>,
     id: i64,
 ) -> Result<(), String> {
+    // 先取得 contact_id 以便重寫 .md 備份
+    let cid: Option<(i64,)> = sqlx::query_as("SELECT contact_id FROM interactions WHERE id = ?")
+        .bind(id)
+        .fetch_optional(&db.0)
+        .await
+        .map_err(|e| e.to_string())?;
+
     sqlx::query("DELETE FROM interactions WHERE id = ?")
         .bind(id)
         .execute(&db.0)
         .await
         .map_err(|e| e.to_string())?;
+
+    // 重寫聯絡人 .md（移除已删除的互動）
+    if let Some((contact_id,)) = cid {
+        write_contact_md(&db.0, contact_id).await;
+    }
+
     Ok(())
 }

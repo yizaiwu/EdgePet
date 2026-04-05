@@ -79,6 +79,15 @@ async fn update_journal_links(pool: &sqlx::SqlitePool, journal_id: i64, content:
     }
 }
 
+fn get_journals_dir() -> std::path::PathBuf {
+    std::env::current_exe()
+        .unwrap_or_default()
+        .parent()
+        .unwrap_or(std::path::Path::new("."))
+        .join("data")
+        .join("journals")
+}
+
 #[tauri::command]
 pub async fn get_journals(db: tauri::State<'_, AppDb>) -> Result<Vec<JournalEntry>, String> {
     let pool = &db.0;
@@ -133,6 +142,12 @@ pub async fn save_journal(
 
     update_journal_links(pool, journal.id, &journal.content).await;
 
+    // .md 備份
+    let journals_dir = get_journals_dir();
+    let _ = std::fs::create_dir_all(&journals_dir);
+    let md_content = format!("# {}\n\n{}", date, content);
+    let _ = std::fs::write(journals_dir.join(format!("{}.md", date)), md_content);
+
     Ok(journal)
 }
 
@@ -142,10 +157,24 @@ pub async fn delete_journal(
     id: i64,
 ) -> Result<(), String> {
     let pool = &db.0;
+
+    // 先取得 date 以備删除對應 .md 備份
+    let date: Option<(String,)> = sqlx::query_as("SELECT date FROM journals WHERE id = ?")
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .map_err(|e| e.to_string())?;
+
     sqlx::query("DELETE FROM journals WHERE id = ?")
         .bind(id)
         .execute(pool)
         .await
         .map_err(|e| e.to_string())?;
+
+    // 删除對應 .md 備份
+    if let Some((d,)) = date {
+        let _ = std::fs::remove_file(get_journals_dir().join(format!("{}.md", d)));
+    }
+
     Ok(())
 }

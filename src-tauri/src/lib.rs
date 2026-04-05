@@ -21,6 +21,8 @@ pub fn run() {
                 .join("data");
             std::fs::create_dir_all(&data_dir)
                 .expect("無法建立 data 目錄");
+            std::fs::create_dir_all(data_dir.join("journals")).ok();
+            std::fs::create_dir_all(data_dir.join("crm")).ok();
 
             // 同步初始化 DB（block_on 內部使用 block_in_place 安全呼叫）
             tauri::async_runtime::block_on(async move {

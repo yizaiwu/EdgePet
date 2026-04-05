@@ -21,3 +21,10 @@ src-tauri/WixTools/
 *.sln
 *.sw?
 .DS_Store
+
+# 私有文件（不公開）
+plan.md
+TEST_GUIDE.md
+EdgePet_開發規格.txt
+EdgePet_UI設計稿*.png
+EdgePet_UI設計稿*.jpg
