@@ -143,6 +143,7 @@ export default function App() {
         <aside className="w-72 shrink-0 flex flex-col border-l border-gray-700 bg-gray-900 overflow-hidden">
           <PetPanel pet={pet} cronTaskCount={cronTasks.filter(t => t.is_enabled).length} />
           <ChatWindow pet={pet} onPetUpdated={refetch} />
+          <p className="text-center text-gray-700 text-xs py-1 shrink-0">Made with ❤️ by 乙仔</p>
         </aside>
       </div>
     </div>
