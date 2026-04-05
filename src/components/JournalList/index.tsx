@@ -35,7 +35,7 @@ export default function JournalList({
   }
 
   return (
-    <aside className="w-44 shrink-0 flex flex-col bg-gray-900 border-r border-gray-700 h-full" onClick={closeMenu}>
+    <aside className="w-full flex flex-col bg-gray-900 border-r border-gray-700 h-full" onClick={closeMenu}>
       {/* Sub-Tab bar */}
       <div className="flex border-b border-gray-700">
         <button

@@ -36,7 +36,7 @@ export default function ChatWindow({ pet, onPetUpdated }: Props) {
   };
 
   return (
-    <div className="h-64 shrink-0 flex flex-col border-t border-gray-700 bg-gray-900">
+    <div className="h-full flex flex-col border-t border-gray-700 bg-gray-900">
       {/* 訊息列表 */}
       <div className="flex-1 overflow-y-auto px-3 py-2 space-y-2 min-h-0">
         {messages.length === 0 && !streaming && (

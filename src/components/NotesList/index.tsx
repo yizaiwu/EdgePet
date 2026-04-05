@@ -54,7 +54,7 @@ export default function NotesList({ notes, selectedNoteId, onSelect, onAdd, onDe
   }
 
   return (
-    <aside className="w-44 shrink-0 flex flex-col bg-gray-900 border-r border-gray-700 h-full">
+    <aside className="w-full flex flex-col bg-gray-900 border-r border-gray-700 h-full">
       {/* 搜尋列 */}
       <div className="px-2 py-2 border-b border-gray-700">
         <input
