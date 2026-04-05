@@ -33,6 +33,7 @@ export function useTodos(onPetUpdated?: () => void) {
   }, [reload]);
 
   const handleDelete = useCallback(async (id: number) => {
+    if (!confirm('確定要刪除此任務？')) return;
     await deleteTodo(id);
     await reload();
   }, [reload]);

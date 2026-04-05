@@ -35,7 +35,7 @@ export default function App() {
 
   const {
     notes, selectedNote, noteSaving,
-    loadNotes, selectNote, addNote, updateNote,
+    loadNotes, selectNote, addNote, updateNote, removeNote,
   } = useNotes();
 
   const [cronTasks, setCronTasks] = useState<CronTask[]>([]);

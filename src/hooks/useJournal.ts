@@ -113,6 +113,7 @@ export function useJournal(pet: Pet | null, onPetUpdated?: () => void) {
   }
 
   const handleDelete = useCallback(async (id: number, date: string) => {
+    if (!confirm(`確定要刪除「${date}」的日誌？`)) return;
     await deleteJournal(id);
     setJournals(prev => prev.filter(j => j.id !== id));
     if (date === selectedDate) {

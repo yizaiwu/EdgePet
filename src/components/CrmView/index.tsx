@@ -56,7 +56,7 @@ export default function CrmView({ onTodoAdded }: Props) {
   }
 
   async function handleDeleteContact(id: number) {
-    if (!confirm('確定要刪除此聯絡人及所有互動記錄嗎？')) return;
+    if (!confirm('確定要刪除此聯絡人及所有互動紀錄嗎？')) return;
     await deleteContact(id);
     setSelected(null);
     setInteractions([]);
@@ -89,6 +89,7 @@ export default function CrmView({ onTodoAdded }: Props) {
   }
 
   async function handleDeleteInteraction(id: number) {
+    if (!confirm('確定要刪除此筆互動紀錄？')) return;
     await deleteInteraction(id);
     if (selected) {
       const list = await getInteractions(selected.id);
@@ -193,11 +194,11 @@ export default function CrmView({ onTodoAdded }: Props) {
       {/* 右欄：互動記錄 */}
       <div className="flex-1 flex flex-col overflow-hidden bg-gray-950">
         {!selected ? (
-          <div className="flex-1 flex items-center justify-center text-gray-600 text-sm">選擇聯絡人以查看互動記錄</div>
+          <div className="flex-1 flex items-center justify-center text-gray-600 text-sm">選擇聯絡人以查看互動紀錄</div>
         ) : (
           <>
             <div className="flex items-center justify-between px-4 py-3 border-b border-gray-700 shrink-0">
-              <span className="text-sm font-semibold text-gray-300">互動記錄</span>
+              <span className="text-sm font-semibold text-gray-300">互動紀錄</span>
               <button
                 onClick={() => setShowAddInteraction(v => !v)}
                 className="text-xs px-3 py-1 bg-purple-600 hover:bg-purple-500 rounded transition-colors"
@@ -238,7 +239,7 @@ export default function CrmView({ onTodoAdded }: Props) {
                   />
                 </div>
                 <div>
-                  <p className={labelCls}>跟進日期（選填，自動建立 Todo）</p>
+                  <p className={labelCls}>後續追蹤日期（選填，自動建立 Todo）</p>
                   <input
                     type="date"
                     className={inputCls}
@@ -256,7 +257,7 @@ export default function CrmView({ onTodoAdded }: Props) {
             {/* 互動記錄列表 */}
             <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3">
               {interactions.length === 0 && (
-                <p className="text-center text-gray-600 text-sm pt-6">尚無互動記錄</p>
+                <p className="text-center text-gray-600 text-sm pt-6">尚無互動紀錄</p>
               )}
               {interactions.map(item => {
                 const typeInfo = INTERACTION_TYPES.find(t => t.value === item.interaction_type) ?? INTERACTION_TYPES[0];
@@ -274,7 +275,7 @@ export default function CrmView({ onTodoAdded }: Props) {
                     </div>
                     <p className="text-sm text-white whitespace-pre-wrap">{item.summary}</p>
                     {item.follow_up_date && (
-                      <p className="text-xs text-amber-400 mt-1">⏰ 跟進：{item.follow_up_date}</p>
+                      <p className="text-xs text-amber-400 mt-1">⏰ 後續追蹤：{item.follow_up_date}</p>
                     )}
                   </div>
                 );

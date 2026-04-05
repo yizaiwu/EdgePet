@@ -91,7 +91,7 @@ async fn write_contact_md(pool: &sqlx::SqlitePool, contact_id: i64) {
             md.push('\n');
             if let Some(ref fu) = ia.follow_up_date {
                 if !fu.is_empty() {
-                    md.push_str(&format!("\n> 跟進日期：{}\n", fu));
+                    md.push_str(&format!("\n> 後續追蹤日期：{}\n", fu));
                 }
             }
             md.push_str("\n---\n");
@@ -270,7 +270,7 @@ pub async fn create_interaction(
                     .map_err(|e| e.to_string())?;
 
             if let Some((name,)) = contact_name {
-                let todo_title = format!("跟進：{}", name);
+                let todo_title = format!("後續追蹤：{}", name);
                 sqlx::query(
                     "INSERT INTO todos (title, is_done, priority, done_at, created_at)
                      VALUES (?, 0, 'normal', NULL, ?)"
