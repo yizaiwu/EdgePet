@@ -3,7 +3,7 @@
  * 右欄下半部的 AI 聊天視窗。
  */
 
-import { useRef, useEffect } from 'react';
+import { useRef, useEffect, useState, type CSSProperties } from 'react';
 import type { Pet } from '../../lib/types';
 import { useChat } from '../../hooks/useChat';
 import {
@@ -22,6 +22,17 @@ export default function ChatWindow({ pet, onPetUpdated }: Props) {
   const { messages, input, setInput, send, streaming, streamText, statusText } =
     useChat(pet, onPetUpdated);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const [fontSize, setFontSize] = useState(() => {
+    const v = localStorage.getItem('ep_chatFontSize');
+    return v ? parseInt(v, 10) : 12;
+  });
+  function changeFontSize(delta: number) {
+    setFontSize(f => {
+      const nf = Math.max(10, Math.min(20, f + delta));
+      localStorage.setItem('ep_chatFontSize', String(nf));
+      return nf;
+    });
+  }
 
   // 自動捲動到最新訊息
   useEffect(() => {
@@ -37,8 +48,30 @@ export default function ChatWindow({ pet, onPetUpdated }: Props) {
 
   return (
     <div className="h-full flex flex-col border-t border-gray-700 bg-gray-900">
+      {/* 標題列 + 字體大小控制 */}
+      <div className="flex items-center justify-between px-3 py-1 border-b border-gray-700 shrink-0">
+        <span className="text-xs text-gray-400">💬 AI 對話</span>
+        <div className="flex items-center gap-0.5">
+          <button
+            onClick={() => changeFontSize(-1)}
+            title="縮小字體"
+            className="w-5 h-5 flex items-center justify-center rounded text-gray-500 hover:text-gray-200 hover:bg-gray-700 transition-colors"
+            style={{ fontSize: '10px' }}
+          >A⁻</button>
+          <span className="w-6 text-center text-gray-500 select-none" style={{ fontSize: '10px' }}>{fontSize}</span>
+          <button
+            onClick={() => changeFontSize(1)}
+            title="放大字體"
+            className="w-5 h-5 flex items-center justify-center rounded text-gray-500 hover:text-gray-200 hover:bg-gray-700 transition-colors"
+            style={{ fontSize: '10px' }}
+          >A⁺</button>
+        </div>
+      </div>
       {/* 訊息列表 */}
-      <div className="flex-1 overflow-y-auto px-3 py-2 space-y-2 min-h-0">
+      <div
+        className="flex-1 overflow-y-auto px-3 py-2 space-y-2 min-h-0 chat-msgs"
+        style={{ '--chat-fs': `${fontSize}px` } as CSSProperties}
+      >
         {messages.length === 0 && !streaming && (
           <p className="text-center text-xs text-gray-500 pt-4">
             {pet ? `對 ${pet.name} 說點什麼吧…` : '先孵蛋才能聊天'}

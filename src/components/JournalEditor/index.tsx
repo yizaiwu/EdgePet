@@ -13,11 +13,13 @@ interface Props {
   journals: JournalEntry[];
   onJumpToNote: (id: number) => void;
   onJumpToJournal: (date: string) => void;
+  theme?: 'dark' | 'light';
 }
 
 export default function JournalEditor({
   date, journalId, content, saving, onChange,
   allNotes, journals, onJumpToNote, onJumpToJournal,
+  theme = 'dark',
 }: Props) {
   const [overlay, setOverlay] = useState<string[] | null>(null);
   const contentRef = useRef(content);
@@ -84,7 +86,7 @@ export default function JournalEditor({
       )}
 
       {/* 編輯器 */}
-      <div className="flex-1 overflow-hidden" data-color-mode="dark">
+      <div className="flex-1 overflow-hidden" data-color-mode={theme}>
         <MDEditor
           value={content}
           onChange={val => handleChange(val ?? '')}

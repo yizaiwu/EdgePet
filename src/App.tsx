@@ -40,6 +40,16 @@ export default function App() {
   function setRightColW(v: number)  { setRightColWRaw(v);  localStorage.setItem('ep_rightColW',  String(v)); }
   function setChatPanelH(v: number) { setChatPanelHRaw(v); localStorage.setItem('ep_chatPanelH', String(v)); }
 
+  // 主題：'dark' | 'light'
+  const [theme, setTheme] = useState<'dark' | 'light'>(
+    () => (localStorage.getItem('ep_theme') as 'dark' | 'light') ?? 'dark'
+  );
+  function toggleTheme() {
+    const t = theme === 'dark' ? 'light' : 'dark';
+    setTheme(t);
+    localStorage.setItem('ep_theme', t);
+  }
+
   /** 水平拖曳（dir=1：向右增大；dir=-1：向右縮小） */
   function startHDrag(e: React.MouseEvent, cur: number, setter: (v: number) => void, min: number, max: number, dir: 1 | -1 = 1) {
     e.preventDefault();
@@ -92,9 +102,9 @@ export default function App() {
   }
 
   return (
-    <div className="flex flex-col h-screen w-screen overflow-hidden bg-gray-950 text-white select-none">
+    <div data-theme={theme} className="flex flex-col h-screen w-screen overflow-hidden bg-gray-950 text-white select-none">
       {/* 頂部 Tab bar */}
-      <TabBar active={activeTab} onChange={setActiveTab} />
+      <TabBar active={activeTab} onChange={setActiveTab} theme={theme} onThemeToggle={toggleTheme} />
 
       {/* 主內容區 */}
       <div className="flex flex-1 overflow-hidden">
@@ -136,6 +146,7 @@ export default function App() {
                     if (detail) { setLeftTab('notes'); selectNote(detail); }
                   }}
                   onJumpToJournal={date => { selectDate(date); }}
+                  theme={theme}
                 />
               </>
             )}
@@ -176,6 +187,7 @@ export default function App() {
                       const detail = await getNote(noteId);
                       if (detail) selectNote(detail);
                     }}
+                    theme={theme}
                   />
                 ) : (
                   <div className="flex-1 flex items-center justify-center text-gray-600 text-sm">
@@ -202,7 +214,7 @@ export default function App() {
         {/* 右欄寬度拖曳把手 */}
         <div
           className="w-1 shrink-0 bg-gray-700 hover:bg-purple-600 active:bg-purple-500 cursor-col-resize transition-colors"
-          onMouseDown={e => startHDrag(e, rightColW, setRightColW, 220, 520, -1)}
+          onMouseDown={e => startHDrag(e, rightColW, setRightColW, 220, 800, -1)}
         />
 
         {/* 右欄：永遠顯示 */}

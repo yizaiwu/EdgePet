@@ -3,6 +3,8 @@ export type AppTab = 'journal' | 'tasks' | 'schedule' | 'crm';
 interface Props {
   active: AppTab;
   onChange: (tab: AppTab) => void;
+  theme: 'dark' | 'light';
+  onThemeToggle: () => void;
 }
 
 const TABS: { id: AppTab; label: string }[] = [
@@ -12,7 +14,7 @@ const TABS: { id: AppTab; label: string }[] = [
   { id: 'crm',        label: '📇 CRM' },
 ];
 
-export default function TabBar({ active, onChange }: Props) {
+export default function TabBar({ active, onChange, theme, onThemeToggle }: Props) {
   return (
     <div className="h-10 shrink-0 flex items-center px-2 gap-1 border-b border-gray-700 bg-gray-900">
       {TABS.map(tab => (
@@ -29,6 +31,13 @@ export default function TabBar({ active, onChange }: Props) {
           {tab.label}
         </button>
       ))}
+      <button
+        onClick={onThemeToggle}
+        title={theme === 'dark' ? '切換明亮模式' : '切換深色模式'}
+        className="ml-auto px-2 py-1.5 rounded text-sm text-gray-400 hover:text-gray-200 hover:bg-gray-800 transition-colors"
+      >
+        {theme === 'dark' ? '☀️' : '🌙'}
+      </button>
     </div>
   );
 }

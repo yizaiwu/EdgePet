@@ -12,11 +12,13 @@ interface Props {
   onContentChange: (id: number, title: string, content: string) => void;
   onJumpToJournal: (date: string) => void;
   onJumpToNote: (id: number) => void;
+  theme?: 'dark' | 'light';
 }
 
 export default function NoteEditor({
   note, allNotes, journals, saving,
   onTitleChange, onContentChange, onJumpToJournal, onJumpToNote,
+  theme = 'dark',
 }: Props) {
   const [title,   setTitle]   = useState(note.title);
   const [content, setContent] = useState(note.content);
@@ -112,7 +114,7 @@ export default function NoteEditor({
       )}
 
       {/* 編輯器 */}
-      <div className="flex-1 overflow-hidden" data-color-mode="dark">
+      <div className="flex-1 overflow-hidden" data-color-mode={theme}>
         <MDEditor
           value={content}
           onChange={val => handleContentChange(val ?? '')}
