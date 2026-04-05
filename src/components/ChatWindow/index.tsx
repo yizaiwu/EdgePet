@@ -6,6 +6,12 @@
 import { useRef, useEffect } from 'react';
 import type { Pet } from '../../lib/types';
 import { useChat } from '../../hooks/useChat';
+import {
+  parseMessage,
+  hasOpenWidget,
+  textBeforeOpenWidget,
+} from './parseWidgets';
+import WidgetRenderer from './WidgetRenderer';
 
 interface Props {
   pet: Pet | null;
@@ -44,24 +50,55 @@ export default function ChatWindow({ pet, onPetUpdated }: Props) {
             key={msg.id}
             className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
           >
-            <div
-              className={`max-w-[85%] rounded-lg px-3 py-1.5 text-xs leading-relaxed whitespace-pre-wrap select-text ${
-                msg.role === 'user'
-                  ? 'bg-purple-700 text-white'
-                  : 'bg-gray-700 text-gray-200'
-              }`}
-            >
-              {msg.content}
-            </div>
+            {msg.role === 'user' ? (
+              <div className="max-w-[85%] rounded-lg px-3 py-1.5 text-xs leading-relaxed whitespace-pre-wrap select-text bg-purple-700 text-white">
+                {msg.content}
+              </div>
+            ) : (
+              /* assistant：解析 show-widget 圍欄，分段渲染文字 + widget */
+              <div className="max-w-[95%] w-full space-y-1">
+                {parseMessage(msg.content).map((seg, i) =>
+                  seg.type === 'text' ? (
+                    seg.text.trim() ? (
+                      <div
+                        key={i}
+                        className="rounded-lg px-3 py-1.5 text-xs leading-relaxed bg-gray-700 text-gray-200 whitespace-pre-wrap select-text"
+                      >
+                        {seg.text.trim()}
+                      </div>
+                    ) : null
+                  ) : (
+                    <WidgetRenderer key={i} widgetCode={seg.code} />
+                  ),
+                )}
+              </div>
+            )}
           </div>
         ))}
 
         {/* 串流中顯示逐字輸出 */}
         {streaming && streamText && (
           <div className="flex justify-start">
-            <div className="max-w-[85%] rounded-lg px-3 py-1.5 text-xs leading-relaxed bg-gray-700 text-gray-200 whitespace-pre-wrap select-text">
-              {streamText}
-              <span className="inline-block w-1 h-3 bg-gray-400 ml-0.5 animate-pulse" />
+            <div className="max-w-[95%] w-full space-y-1">
+              {hasOpenWidget(streamText) ? (
+                /* show-widget 圍欄已開啟但未閉合：顯示前段文字 + shimmer */
+                <>
+                  {textBeforeOpenWidget(streamText).trim() && (
+                    <div className="rounded-lg px-3 py-1.5 text-xs leading-relaxed bg-gray-700 text-gray-200 whitespace-pre-wrap select-text">
+                      {textBeforeOpenWidget(streamText).trim()}
+                    </div>
+                  )}
+                  <div className="my-1 rounded-lg bg-gray-700 border border-gray-600 animate-pulse flex items-center px-3 text-xs text-gray-500" style={{ height: '80px' }}>
+                    正在生成視覺化圖表…
+                  </div>
+                </>
+              ) : (
+                /* 一般串流文字（無 widget 或 widget 已閉合） */
+                <div className="rounded-lg px-3 py-1.5 text-xs leading-relaxed bg-gray-700 text-gray-200 whitespace-pre-wrap select-text">
+                  {streamText}
+                  <span className="inline-block w-1 h-3 bg-gray-400 ml-0.5 animate-pulse" />
+                </div>
+              )}
             </div>
           </div>
         )}

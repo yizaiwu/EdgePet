@@ -28,15 +28,27 @@ export function reloadWorker(): void {
 /**
  * 建置 system prompt。
  * 若 customPrompt 非空則完全取代預設模板。
+ * aiMode === 'remote' 時在末尾追加 show-widget 格式說明。
  */
-function buildSystemPrompt(pet: Pet, customPrompt: string): string {
+function buildSystemPrompt(pet: Pet, customPrompt: string, aiMode: string): string {
   if (customPrompt.trim()) return customPrompt;
-  return (
+
+  let prompt =
     `你是「${pet.name}」，一隻${pet.species}。` +
     `你的個性：幽默 ${pet.humor}、創意 ${pet.creativity}、精確 ${pet.precision}、` +
-    `洞察 ${pet.insight}、耐心 ${pet.patience}。\n` +
-    `請以符合角色的口吻，用繁體中文簡短回答（3–5 句）。不要跳脫角色。/no_think`
-  );
+    `洞察 ${pet.insight}、耗心 ${pet.patience}。\n` +
+    `請以符合角色的口吻，用繁體中文簡短回答（3–5 句）。不要足脱角色。/no_think`;
+
+  if (aiMode === 'remote') {
+    prompt +=
+      `\n\n如需用視覺化方式呼現數據（屬性比較、進化趨勢、統計圖表等），輸出以下格式：\n` +
+      `\`\`\`show-widget\n` +
+      `{"title":"圖表名稱","widget_code":"<svg width=\\"400\\" height=\\"200\\">...</svg>"}\n` +
+      `\`\`\`\n` +
+      `禁止引用任何外部 CDN，只能用純 SVG + inline CSS/JS。`;
+  }
+
+  return prompt;
 }
 
 /**
@@ -66,7 +78,7 @@ export async function sendChat(
       getSetting('remote_model'),
     ]);
 
-  const systemPrompt = buildSystemPrompt(pet, customPrompt ?? '');
+  const systemPrompt = buildSystemPrompt(pet, customPrompt ?? '', aiMode ?? 'local');
   const messages = [
     { role: 'system' as const, content: systemPrompt },
     ...history,
