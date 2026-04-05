@@ -1,5 +1,5 @@
 import { useState, useRef } from 'react';
-import MDEditor from '@uiw/react-md-editor';
+import MDEditor, { commands } from '@uiw/react-md-editor';
 import BacklinksPanel from '../BacklinksPanel';
 import type { NoteSummary, JournalEntry } from '../../lib/types';
 
@@ -91,7 +91,7 @@ export default function JournalEditor({
           height="100%"
           preview="live"
           hideToolbar={false}
-          extraCommands={[]}
+          extraCommands={[commands.codeEdit, commands.codeLive, commands.codePreview]}
           style={{ height: '100%', background: 'transparent' }}
           textareaProps={{ placeholder: '開始撰寫今天的日誌…（支援 [[雙向連結]]）' }}
         />

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import MDEditor from '@uiw/react-md-editor';
+import MDEditor, { commands } from '@uiw/react-md-editor';
 import type { NoteDetail, NoteSummary, JournalEntry } from '../../lib/types';
 import BacklinksPanel from '../BacklinksPanel';
 
@@ -119,7 +119,7 @@ export default function NoteEditor({
           height="100%"
           preview="live"
           hideToolbar={false}
-          extraCommands={[]}
+          extraCommands={[commands.codeEdit, commands.codeLive, commands.codePreview]}
           style={{ height: '100%', background: 'transparent' }}
           textareaProps={{ placeholder: '開始撰寫筆記…（支援 [[雙向連結]] 與 #標籤）' }}
         />
