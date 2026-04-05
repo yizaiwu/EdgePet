@@ -89,13 +89,13 @@ export default function ChatWindow({ pet, onPetUpdated }: Props) {
               </div>
             ) : (
               /* assistant：解析 show-widget 圍欄，分段渲染文字 + widget */
-              <div className="max-w-[95%] w-full space-y-1">
+              <div className="w-full space-y-1">
                 {parseMessage(msg.content).map((seg, i) =>
                   seg.type === 'text' ? (
                     seg.text.trim() ? (
                       <div
                         key={i}
-                        className="rounded-lg px-3 py-1.5 text-xs leading-relaxed bg-gray-700 text-gray-200 whitespace-pre-wrap select-text"
+                        className="max-w-[95%] rounded-lg px-3 py-1.5 text-xs leading-relaxed bg-gray-700 text-gray-200 whitespace-pre-wrap select-text"
                       >
                         {seg.text.trim()}
                       </div>
@@ -112,7 +112,7 @@ export default function ChatWindow({ pet, onPetUpdated }: Props) {
         {/* 串流中顯示逐字輸出 */}
         {streaming && streamText && (
           <div className="flex justify-start">
-            <div className="max-w-[95%] w-full space-y-1">
+            <div className="w-full space-y-1">
               {hasOpenWidget(streamText) ? (
                 /* show-widget 圍欄已開啟但未閉合：顯示前段文字 + shimmer */
                 <>
