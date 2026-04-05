@@ -91,6 +91,7 @@ export default function JournalEditor({
           height="100%"
           preview="live"
           hideToolbar={false}
+          extraCommands={[]}
           style={{ height: '100%', background: 'transparent' }}
           textareaProps={{ placeholder: '開始撰寫今天的日誌…（支援 [[雙向連結]]）' }}
         />

@@ -119,6 +119,7 @@ export default function NoteEditor({
           height="100%"
           preview="live"
           hideToolbar={false}
+          extraCommands={[]}
           style={{ height: '100%', background: 'transparent' }}
           textareaProps={{ placeholder: '開始撰寫筆記…（支援 [[雙向連結]] 與 #標籤）' }}
         />
