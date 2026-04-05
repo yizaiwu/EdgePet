@@ -15,7 +15,6 @@
 import { useRef, useEffect, useState } from 'react';
 
 const MAX_HEIGHT = 480; // px
-const MIN_WIDTH  = 160; // px，水平拖曳下限
 
 // 模組級高度快取：避免串流→完成切換時 iframe 高度從 0 重新撐開導致跳動
 const heightCache = new Map<string, number>();
@@ -69,9 +68,7 @@ ${widgetCode}
 
 export default function WidgetRenderer({ widgetCode }: Props) {
   const cacheKey = widgetCode.slice(0, 200);
-  const [height, setHeight]   = useState<number>(heightCache.get(cacheKey) ?? 0);
-  const [widthPx, setWidthPx] = useState<number>(0); // 0 = 100%（填滿容器）
-  const containerRef = useRef<HTMLDivElement>(null);
+  const [height, setHeight] = useState<number>(heightCache.get(cacheKey) ?? 0);
   const iframeRef = useRef<HTMLIFrameElement>(null);
 
   useEffect(() => {
@@ -91,29 +88,8 @@ export default function WidgetRenderer({ widgetCode }: Props) {
     return () => window.removeEventListener('message', handler);
   }, [cacheKey]);
 
-  function startWidthDrag(e: React.MouseEvent) {
-    e.preventDefault();
-    const startX = e.clientX;
-    const startW = widthPx > 0
-      ? widthPx
-      : (containerRef.current?.offsetWidth ?? 200);
-    const onMove = (ev: MouseEvent) => {
-      setWidthPx(Math.max(MIN_WIDTH, startW + (ev.clientX - startX)));
-    };
-    const onUp = () => {
-      document.removeEventListener('mousemove', onMove);
-      document.removeEventListener('mouseup', onUp);
-    };
-    document.addEventListener('mousemove', onMove);
-    document.addEventListener('mouseup', onUp);
-  }
-
   return (
-    <div
-      ref={containerRef}
-      className="my-1 rounded-lg bg-gray-800 border border-gray-600 relative"
-      style={{ width: widthPx > 0 ? `${widthPx}px` : '100%' }}
-    >
+    <div className="my-1 rounded-lg bg-gray-800 border border-gray-600 w-full overflow-auto">
       <iframe
         ref={iframeRef}
         sandbox="allow-scripts"
@@ -126,12 +102,6 @@ export default function WidgetRenderer({ widgetCode }: Props) {
           display: 'block',
         }}
         title="AI Widget"
-      />
-      {/* 右側水平拖曳把手 */}
-      <div
-        onMouseDown={startWidthDrag}
-        title="拖曳調整寬度"
-        className="absolute top-0 right-0 w-2 h-full cursor-col-resize hover:bg-purple-500/40 active:bg-purple-500/60 transition-colors rounded-r-lg"
       />
     </div>
   );
