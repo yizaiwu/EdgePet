@@ -39,6 +39,8 @@ src/
 │   ├── PetPanel/         # 右上：寵物狀態卡（屬性條、進化進度、⚙ 設定）
 │   │   └── SettingsModal.tsx  # AI 設定、主題、筆記資料夾
 │   └── ChatWindow/       # 右下：AI 串流聊天視窗
+│       ├── parseWidgets.ts    # parseMessage() → Segment[]（text | widget）
+│       └── WidgetRenderer.tsx # sandbox iframe widget 渲染（no-CDN，純 SVG）
 ├── hooks/
 │   ├── usePet.ts         # pet state + listen('pet:updated')
 │   ├── useJournal.ts     # journal list, debounce save, keyword bonus
@@ -246,6 +248,23 @@ CREATE TABLE interactions (
   - CRM：`create/update_contact`、`create/delete_interaction` 後重寫 `data/crm/{sanitized_name}_{id}.md`（含聯絡人基本資料 + 互動記錄時間線）；`delete_contact` 後刪除對應 .md
 - `title UNIQUE` 衝突：`create_note`/`save_note` 回傳 `Err("標題已存在")`；前端在 NotesList 新增時即時比對禁用確認按鈕
 
+### 聊天視窗生成式 UI / Widget
+- AI 可在聊天訊息中嵌入互動 SVG 圖表，觸發格式為特殊 Markdown 圍欄：
+  ````
+  ```show-widget
+  {"title":"pet_stats","widget_code":"<svg>...</svg>"}
+  ```
+  ````
+- **`parseWidgets.ts`** 的 `parseMessage(content): Segment[]` 解析上述圍欄，回傳 `{type:'text', text}` 或 `{type:'widget', title, code}` 分段
+- **`WidgetRenderer.tsx`** 用 `<iframe sandbox="allow-scripts" srcdoc={...} />` 渲染：
+  - srcdoc meta CSP：`default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'`（完全封鎖外部網路）
+  - `sandbox="allow-scripts"` 不含 `allow-same-origin`（widget JS 無法呼叫 Tauri invoke）
+  - ResizeObserver + `postMessage` 回報高度，iframe 動態撐高（max-h-80 = 320px）
+  - 用 `widgetCode` 前 200 字為 key 快取高度，防串流切換跳動
+- **widget 內容限制：純 SVG + 內聯 CSS/JS，禁止引用任何外部 CDN**
+- **僅遠端模式**的 `buildSystemPrompt()` 末尾追加 widget 格式說明；本地 ONNX 模式不注入（0.6B 模型無法可靠遵從複雜格式）
+- 串流未完成時（圍欄開啟但未閉合）顯示 `animate-pulse` shimmer 骨架；閉合後才 parse JSON 渲染
+
 ### 寵物成長觸發點
 - **日誌儲存（debounce 1 秒）**：`last_journal_date ≠ today` → `journal_days +1`；同時執行關鍵詞比對，命中屬性 +1（每屬性每天上限 +3）。日期用 `new Date().toLocaleDateString('sv')`。
 - **AI 對話**：每次 AI 回覆後 `chat_count +1`、重算 `evo_progress`、`emit("pet:updated")`。
@@ -319,5 +338,6 @@ pnpm tauri build
 | fix | ✅ | `06f4fe6` | Pet struct 補齊 last_todo/note/crm_date，修復 sqlx panic |
 | fix | ✅ | `966c346` | 可攜版路徑：SQLite + 筆記備份改存 exe 同層 `data/` 目錄 |
 | fix | ✅ | — | 日誌 & CRM Markdown 備份至 `data/journals/` 和 `data/crm/` |
+| B1 | 🚧 | — | ChatWindow 生成式 UI（`show-widget` 圍欄 + sandbox iframe，無外部 CDN） |
 
-> 所有計劃功能均已完成。使用者資料（日誌、筆記、CRM）皆有 Markdown 備份至 `data/` 目錄，方便攜帶與轉移。
+> 核心功能均已完成。B1 為進階強化功能（可視化 Widget），尚待實作。詳細規格見 [plan.md - B1](../plan.md#b1chatwindow-生成式-ui--可視化-widget)。
