@@ -62,8 +62,12 @@ export function useChat(pet: Pet | null, onPetUpdated?: () => void) {
 
         if (!fullResponse.trim()) return;
 
+        // 過濾 <think>...</think> 推理區塊（Qwen3 streaming 時標籤跨多個 chunk，單一 chunk regex 無法匹配）
+        const cleanResponse = fullResponse.replace(/<think>[\s\S]*?<\/think>/g, '').trim();
+        if (!cleanResponse) return;
+
         // 儲存 AI 回應
-        const aiMsg = await addChatMessage('assistant', fullResponse);
+        const aiMsg = await addChatMessage('assistant', cleanResponse);
         setMessages(prev => [...prev, aiMsg]);
 
         // chat_count +1，重算 evo_progress

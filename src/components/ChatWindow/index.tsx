@@ -45,7 +45,7 @@ export default function ChatWindow({ pet, onPetUpdated }: Props) {
             className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
           >
             <div
-              className={`max-w-[85%] rounded-lg px-3 py-1.5 text-xs leading-relaxed whitespace-pre-wrap ${
+              className={`max-w-[85%] rounded-lg px-3 py-1.5 text-xs leading-relaxed whitespace-pre-wrap select-text ${
                 msg.role === 'user'
                   ? 'bg-purple-700 text-white'
                   : 'bg-gray-700 text-gray-200'
@@ -59,7 +59,7 @@ export default function ChatWindow({ pet, onPetUpdated }: Props) {
         {/* 串流中顯示逐字輸出 */}
         {streaming && streamText && (
           <div className="flex justify-start">
-            <div className="max-w-[85%] rounded-lg px-3 py-1.5 text-xs leading-relaxed bg-gray-700 text-gray-200 whitespace-pre-wrap">
+            <div className="max-w-[85%] rounded-lg px-3 py-1.5 text-xs leading-relaxed bg-gray-700 text-gray-200 whitespace-pre-wrap select-text">
               {streamText}
               <span className="inline-block w-1 h-3 bg-gray-400 ml-0.5 animate-pulse" />
             </div>
