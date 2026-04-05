@@ -31,3 +31,6 @@ EdgePet_UI設計稿*.jpg
 
 # E2E 測試報告輸出
 e2e/results/
+
+# ONNX 模型快取
+CacheStorage/
