@@ -28,3 +28,6 @@ TEST_GUIDE.md
 EdgePet_開發規格.txt
 EdgePet_UI設計稿*.png
 EdgePet_UI設計稿*.jpg
+
+# E2E 測試報告輸出
+e2e/results/

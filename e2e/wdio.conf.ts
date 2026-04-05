@@ -10,15 +10,18 @@
  * 參考：https://v2.tauri.app/develop/tests/webdriver/
  */
 import type { Options } from '@wdio/types';
+import type { Frameworks } from '@wdio/types';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { spawn, type ChildProcess } from 'child_process';
+import { generateReport, type TestCaseResult } from './generate-report';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 const APP_BIN = path.join(ROOT, 'src-tauri', 'target', 'debug', 'edgepet.exe');
 
 let tauriDriver: ChildProcess | undefined;
+const testResults: TestCaseResult[] = [];
 
 export const config: Options.Testrunner = {
   // ── Runner ────────────────────────────────────────────────────────────
@@ -60,7 +63,30 @@ export const config: Options.Testrunner = {
     tauriDriver = spawn('tauri-driver', [], { stdio: 'inherit' });
   },
 
-  onComplete: () => {
+  afterTest(
+    test: Frameworks.Test,
+    _context: unknown,
+    result: Frameworks.TestResult,
+  ) {
+    testResults.push({
+      suite: path.basename(test.file ?? 'unknown'),
+      title: test.title,
+      passed: result.passed,
+      duration: result.duration ?? 0,
+      error: result.error?.message,
+    });
+  },
+
+  onComplete: async () => {
     tauriDriver?.kill();
+    if (testResults.length > 0) {
+      try {
+        const resultsDir = path.join(__dirname, 'results');
+        const reportPath = await generateReport(testResults, resultsDir);
+        console.log(`\n📄 測試報告已生成：${reportPath}\n`);
+      } catch (err) {
+        console.error('⚠ 測試報告生成失敗：', err);
+      }
+    }
   },
 };

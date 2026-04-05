@@ -34,6 +34,7 @@
     "@wdio/mocha-framework": "^9.27.0",
     "@wdio/spec-reporter": "^9.27.0",
     "@wdio/types": "^9.27.0",
+    "docx": "^9.6.1",
     "tailwindcss": "^4",
     "typescript": "^5",
     "vite": "^6",
