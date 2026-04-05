@@ -1,3 +1,4 @@
+import { confirm } from '@tauri-apps/plugin-dialog';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { getJournals, getJournal, saveJournal, deleteJournal, updatePet } from '../lib/db';
 import type { JournalEntry, Pet } from '../lib/types';
@@ -113,7 +114,8 @@ export function useJournal(pet: Pet | null, onPetUpdated?: () => void) {
   }
 
   const handleDelete = useCallback(async (id: number, date: string) => {
-    if (!confirm(`確定要刪除「${date}」的日誌？`)) return;
+    const ok = await confirm(`確定要刪除「${date}」的日誌？`, { title: '刪除日誌', kind: 'warning' });
+    if (!ok) return;
     await deleteJournal(id);
     setJournals(prev => prev.filter(j => j.id !== id));
     if (date === selectedDate) {

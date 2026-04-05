@@ -5,6 +5,7 @@
   "permissions": [
     "core:default",
     "dialog:default",
+    "dialog:allow-confirm",
     "sql:allow-execute",
     "sql:allow-load",
     "sql:allow-select",

@@ -1,3 +1,4 @@
+import { confirm } from '@tauri-apps/plugin-dialog';
 import { useState, useCallback } from 'react';
 import { getNotes, createNote, saveNote, deleteNote } from '../lib/db';
 import type { NoteSummary, NoteDetail } from '../lib/types';
@@ -40,6 +41,8 @@ export function useNotes() {
   }, [loadNotes]);
 
   const removeNote = useCallback(async (id: number) => {
+    const ok = await confirm('確定要刪除此筆記？', { title: '刪除筆記', kind: 'warning' });
+    if (!ok) return;
     await deleteNote(id);
     setSelectedNote(prev => prev?.id === id ? null : prev);
     await loadNotes();

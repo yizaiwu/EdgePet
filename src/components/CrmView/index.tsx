@@ -1,3 +1,4 @@
+import { confirm } from '@tauri-apps/plugin-dialog';
 import { useState, useEffect, useCallback } from 'react';
 import type { Contact, Interaction } from '../../lib/types';
 import {
@@ -56,7 +57,8 @@ export default function CrmView({ onTodoAdded }: Props) {
   }
 
   async function handleDeleteContact(id: number) {
-    if (!confirm('確定要刪除此聯絡人及所有互動紀錄嗎？')) return;
+    const ok = await confirm('確定要刪除此聯絡人及所有互動紀錄嗎？', { title: '刪除聯絡人', kind: 'warning' });
+    if (!ok) return;
     await deleteContact(id);
     setSelected(null);
     setInteractions([]);
@@ -89,7 +91,8 @@ export default function CrmView({ onTodoAdded }: Props) {
   }
 
   async function handleDeleteInteraction(id: number) {
-    if (!confirm('確定要刪除此筆互動紀錄？')) return;
+    const ok = await confirm('確定要刪除此筆互動紀錄？', { title: '刪除互動紀錄', kind: 'warning' });
+    if (!ok) return;
     await deleteInteraction(id);
     if (selected) {
       const list = await getInteractions(selected.id);
