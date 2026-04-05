@@ -1,7 +1,7 @@
 use crate::AppDb;
 use serde::{Deserialize, Serialize};
 use sqlx::FromRow;
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Emitter};
 
 #[derive(Debug, Serialize, Deserialize, FromRow, Clone)]
 pub struct NoteSummary {

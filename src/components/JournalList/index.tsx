@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import type { JournalEntry } from '../../lib/types';
 
 export type LeftTab = 'journal' | 'notes';
@@ -18,6 +18,14 @@ export default function JournalList({
   journals, selectedDate, today, onSelect, onDelete,
 }: Props) {
   const dateInputRef = useRef<HTMLInputElement>(null);
+  const [contextMenu, setContextMenu] = useState<{ x: number; y: number; id: number; date: string } | null>(null);
+
+  function handleRightClick(e: React.MouseEvent, j: JournalEntry) {
+    e.preventDefault();
+    setContextMenu({ x: e.clientX, y: e.clientY, id: j.id, date: j.date });
+  }
+
+  function closeMenu() { setContextMenu(null); }
 
   function handleNewJournal() {
     if (dateInputRef.current) {
@@ -27,7 +35,7 @@ export default function JournalList({
   }
 
   return (
-    <aside className="w-44 shrink-0 flex flex-col bg-gray-900 border-r border-gray-700 h-full">
+    <aside className="w-44 shrink-0 flex flex-col bg-gray-900 border-r border-gray-700 h-full" onClick={closeMenu}>
       {/* Sub-Tab bar */}
       <div className="flex border-b border-gray-700">
         <button
@@ -82,6 +90,7 @@ export default function JournalList({
                   j.date === selectedDate ? 'bg-gray-800 text-purple-400' : 'text-gray-300'
                 }`}
                 onClick={() => onSelect(j.date)}
+                onContextMenu={e => handleRightClick(e, j)}
               >
                 <span className="truncate text-xs">{formatDate(j.date)}</span>
                 <button
@@ -100,6 +109,22 @@ export default function JournalList({
       {/* 筆記 Tab — 空狀態（父層決定渲染 NotesList）*/}
       {leftTab === 'notes' && (
         <div className="flex-1" />
+      )}
+
+      {/* 右鍵選單 */}
+      {contextMenu && (
+        <div
+          className="fixed z-50 bg-gray-800 border border-gray-600 rounded-lg shadow-xl py-1 w-36"
+          style={{ left: contextMenu.x, top: contextMenu.y }}
+          onClick={e => e.stopPropagation()}
+        >
+          <button
+            className="w-full text-left px-3 py-2 text-sm text-red-400 hover:bg-gray-700"
+            onClick={() => { onDelete(contextMenu.id, contextMenu.date); closeMenu(); }}
+          >
+            🗑 刪除日誌
+          </button>
+        </div>
       )}
     </aside>
   );

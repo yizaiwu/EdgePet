@@ -19,5 +19,5 @@ export function usePet() {
     return () => { unlisten.then(fn => fn()); };
   }, []);
 
-  return { pet, loading, refetch };
+  return { pet, loading, refetch, setPet };
 }

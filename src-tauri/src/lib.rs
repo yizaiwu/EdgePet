@@ -85,6 +85,16 @@ pub fn run() {
                     }
                 }
 
+                // 確保 pet 表所有 ALTER TABLE 欄位存在
+                // 防止舊 DB 缺欄位導致 sqlx 準備陳述快取錯位 panic（row.rs index out of bounds）
+                for col_sql in &[
+                    "ALTER TABLE pet ADD COLUMN last_todo_date TEXT",
+                    "ALTER TABLE pet ADD COLUMN last_note_date TEXT",
+                    "ALTER TABLE pet ADD COLUMN last_crm_date TEXT",
+                ] {
+                    let _ = sqlx::query(col_sql).execute(&pool).await;
+                }
+
                 app_handle.manage(AppDb(pool));
                 app_handle
                     .emit("app:ready", ())

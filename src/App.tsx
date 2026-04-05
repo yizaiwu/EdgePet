@@ -21,11 +21,12 @@ import type { Pet, CronTask }  from './lib/types';
 import { getCronTasks } from './lib/db';
 
 export default function App() {
-  const { pet, loading, refetch } = usePet();
+  const { pet, loading, refetch, setPet: setPetState } = usePet();
   const [activeTab, setActiveTab] = useState<AppTab>('journal');
   const [leftTab,   setLeftTab]   = useState<LeftTab>('journal');
 
-  function handleHatched(_newPet: Pet) { refetch(); }
+  // 直接用 hatchPet 返回的 pet 更新 state，避免 refetch 時序問題導致重複孵蛋
+  function handleHatched(newPet: Pet) { setPetState(newPet); }
 
   const {
     journals, selectedDate, content, saving, today,
@@ -99,6 +100,7 @@ export default function App() {
                   selectedNoteId={selectedNote?.id ?? null}
                   onSelect={selectNote}
                   onAdd={addNote}
+                  onDelete={removeNote}
                 />
                 {selectedNote ? (
                   <NoteEditor

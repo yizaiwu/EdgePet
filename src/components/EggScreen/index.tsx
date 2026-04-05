@@ -32,6 +32,7 @@ interface Props {
 
 export default function EggScreen({ onHatched }: Props) {
   const [phase, setPhase] = useState<'idle' | 'cracking' | 'revealed'>('idle');
+  const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<{
     emoji: string;
     species: string;
@@ -61,9 +62,14 @@ export default function EggScreen({ onHatched }: Props) {
   }
 
   async function handleConfirm() {
-    if (!result) return;
-    const pet = await hatchPet(result.name, result.species, result.rarity);
-    onHatched(pet);
+    if (!result || submitting) return;
+    setSubmitting(true);
+    try {
+      const pet = await hatchPet(result.name, result.species, result.rarity);
+      onHatched(pet);
+    } catch {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -97,9 +103,10 @@ export default function EggScreen({ onHatched }: Props) {
           </div>
           <button
             onClick={handleConfirm}
-            className="mt-4 px-8 py-3 bg-purple-600 hover:bg-purple-500 rounded-lg font-semibold text-lg transition-colors"
+            disabled={submitting}
+            className="mt-4 px-8 py-3 bg-purple-600 hover:bg-purple-500 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg font-semibold text-lg transition-colors"
           >
-            開始冒險！
+            {submitting ? '孵化中…' : '開始冒險！'}
           </button>
         </div>
       )}
