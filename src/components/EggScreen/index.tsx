@@ -73,12 +73,13 @@ export default function EggScreen({ onHatched }: Props) {
   }
 
   return (
-    <div className="fixed inset-0 flex flex-col items-center justify-center bg-gray-950 text-white z-50">
+    <div data-testid="egg-screen" className="fixed inset-0 flex flex-col items-center justify-center bg-gray-950 text-white z-50">
       <h1 className="text-2xl font-bold mb-2 text-purple-300">EdgePet</h1>
       <p className="text-gray-500 text-sm mb-10">你的第一隻寵物正在等待孵化</p>
 
       {phase === 'idle' && (
         <button
+          data-testid="hatch-btn"
           onClick={handleClick}
           className="text-8xl cursor-pointer hover:scale-110 transition-transform duration-200 select-none"
           title="點擊孵化"
@@ -102,6 +103,7 @@ export default function EggScreen({ onHatched }: Props) {
             </div>
           </div>
           <button
+            data-testid="hatch-confirm-btn"
             onClick={handleConfirm}
             disabled={submitting}
             className="mt-4 px-8 py-3 bg-purple-600 hover:bg-purple-500 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg font-semibold text-lg transition-colors"

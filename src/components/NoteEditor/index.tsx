@@ -81,7 +81,7 @@ export default function NoteEditor({
   }
 
   return (
-    <div className="flex flex-col flex-1 min-w-0 h-full bg-gray-950 relative">
+    <div data-testid="note-editor" className="flex flex-col flex-1 min-w-0 h-full bg-gray-950 relative">
       {/* 標題列 */}
       <div className="flex items-center gap-2 px-4 py-2 border-b border-gray-700 shrink-0">
         <input

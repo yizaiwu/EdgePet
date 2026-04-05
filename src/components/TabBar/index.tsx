@@ -18,6 +18,7 @@ export default function TabBar({ active, onChange }: Props) {
       {TABS.map(tab => (
         <button
           key={tab.id}
+          data-testid={`tab-${tab.id}`}
           onClick={() => onChange(tab.id)}
           className={`px-3 py-1.5 rounded text-xs font-medium transition-colors ${
             active === tab.id

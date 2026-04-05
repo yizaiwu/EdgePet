@@ -39,8 +39,9 @@ export default function JournalList({
       {/* Sub-Tab bar */}
       <div className="flex border-b border-gray-700">
         <button
-          onClick={() => onLeftTabChange('journal')}
-          className={`flex-1 py-2 text-xs font-medium transition-colors ${
+              onClick={() => onLeftTabChange('journal')}
+              data-testid="subtab-journal"
+              className={`flex-1 py-2 text-xs font-medium transition-colors ${
             leftTab === 'journal'
               ? 'text-purple-400 border-b-2 border-purple-400 bg-gray-800'
               : 'text-gray-400 hover:text-gray-300'
@@ -49,8 +50,9 @@ export default function JournalList({
           日誌
         </button>
         <button
-          onClick={() => onLeftTabChange('notes')}
-          className={`flex-1 py-2 text-xs font-medium transition-colors ${
+              onClick={() => onLeftTabChange('notes')}
+              data-testid="subtab-notes"
+              className={`flex-1 py-2 text-xs font-medium transition-colors ${
             leftTab === 'notes'
               ? 'text-purple-400 border-b-2 border-purple-400 bg-gray-800'
               : 'text-gray-400 hover:text-gray-300'
@@ -66,6 +68,7 @@ export default function JournalList({
           <div className="flex items-center justify-between px-3 py-2 border-b border-gray-700">
             <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider">日誌</span>
             <button
+              data-testid="journal-add-btn"
               onClick={handleNewJournal}
               title="新增日誌"
               className="text-purple-400 hover:text-purple-300 text-lg leading-none"
@@ -75,17 +78,19 @@ export default function JournalList({
             <input
               ref={dateInputRef}
               type="date"
+              data-testid="journal-date-input"
               className="absolute w-0 h-0 opacity-0 pointer-events-none"
               onChange={e => { if (e.target.value) onSelect(e.target.value); }}
             />
           </div>
-          <ul className="flex-1 overflow-y-auto py-1">
+          <ul data-testid="journal-list" className="flex-1 overflow-y-auto py-1">
             {journals.length === 0 && (
               <li className="px-3 py-4 text-center text-xs text-gray-500">尚無日誌</li>
             )}
             {journals.map(j => (
               <li
                 key={j.id}
+                data-testid="journal-item"
                 className={`group flex items-center justify-between px-3 py-2 cursor-pointer text-sm hover:bg-gray-800 transition-colors ${
                   j.date === selectedDate ? 'bg-gray-800 text-purple-400' : 'text-gray-300'
                 }`}

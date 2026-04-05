@@ -51,7 +51,7 @@ export default function PetPanel({ pet, cronTaskCount = 0 }: Props) {
   }
 
   return (
-    <div className="flex-1 overflow-y-auto px-3 py-3 flex flex-col gap-3 text-sm">
+    <div data-testid="pet-panel" className="flex-1 overflow-y-auto px-3 py-3 flex flex-col gap-3 text-sm">
       {/* 標題列：名稱、稀有度、齒輪 */}
       <div className="flex items-start justify-between">
         <div className="flex items-center gap-2">

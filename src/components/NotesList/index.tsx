@@ -69,6 +69,7 @@ export default function NotesList({ notes, selectedNoteId, onSelect, onAdd, onDe
       {adding ? (
         <div className="px-2 py-2 border-b border-gray-700 space-y-1">
           <input
+            data-testid="note-title-input"
             className={`w-full bg-gray-800 rounded px-2 py-1 text-xs text-white outline-none ${
               titleConflict ? 'ring-1 ring-red-500' : ''
             }`}
@@ -86,6 +87,7 @@ export default function NotesList({ notes, selectedNoteId, onSelect, onAdd, onDe
           )}
           <div className="flex gap-1">
             <button
+              data-testid="note-confirm-btn"
               onClick={handleAdd}
               disabled={titleConflict || !newTitle.trim()}
               className="flex-1 py-0.5 bg-purple-600 hover:bg-purple-500 disabled:bg-gray-700 disabled:text-gray-500 rounded text-xs"
@@ -99,6 +101,7 @@ export default function NotesList({ notes, selectedNoteId, onSelect, onAdd, onDe
       ) : (
         <div className="px-2 py-1.5 border-b border-gray-700">
           <button
+            data-testid="note-add-btn"
             onClick={() => setAdding(true)}
             className="w-full text-left text-xs text-purple-400 hover:text-purple-300"
           >+ 新增筆記</button>

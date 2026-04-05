@@ -32,6 +32,7 @@
         "fullscreen": false
       }
     ],
+    "withGlobalTauri": true,
     "security": {
       "csp": "default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src ipc: http://ipc.localhost https://huggingface.co https://cdn-lfs.huggingface.co https://cdn-lfs-us-1.huggingface.co"
     }
