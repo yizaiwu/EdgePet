@@ -230,9 +230,11 @@ pub async fn dismiss_reminder(
 /// 貪睡提醒：
 /// 1. 保留原始提醒完整不變，僅設定 snoozed_until 防止貪睡期間重複彈出
 /// 2. 新增一筆獨立的一次性提醒到 now + minutes，讓使用者在指定時間再次收到通知
+/// 3. 發送 "reminders:updated" 事件通知主視窗重整提醒清單
 /// 原始提醒繼續顯示在清單，由使用者自行決定是否刪除
 #[tauri::command]
 pub async fn snooze_reminder(
+    app: AppHandle,
     db: tauri::State<'_, AppDb>,
     id: i64,
     minutes: i64,
@@ -273,10 +275,11 @@ pub async fn snooze_reminder(
     .await
     .map_err(|e| e.to_string())?;
 
+    // 通知主視窗重整提醒清單
+    let _ = app.emit("reminders:updated", ());
+
     Ok(())
 }
-
-/// 推進 remind_at 到下次週期
 fn advance_remind_at(remind_at: &str, repeat_type: &str) -> String {
     // remind_at 格式：YYYY-MM-DDTHH:MM
     use chrono::{Datelike, NaiveDateTime};

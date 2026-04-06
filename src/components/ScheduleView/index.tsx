@@ -3,6 +3,7 @@
  * 左欄：目前提醒列表；右欄：新增 / 編輯表單
  */
 import { useState, useEffect, useCallback } from 'react';
+import { listen } from '@tauri-apps/api/event';
 import { confirm } from '@tauri-apps/plugin-dialog';
 import { getReminders, createReminder, updateReminder, deleteReminder } from '../../lib/db';
 import type { Reminder } from '../../lib/types';
@@ -44,6 +45,12 @@ export default function ScheduleView() {
   }, []);
 
   useEffect(() => { load(); }, [load]);
+
+  // 監聽貪睡新增提醒後的通知，自動重整清單
+  useEffect(() => {
+    const unlisten = listen('reminders:updated', () => { load(); });
+    return () => { unlisten.then(fn => fn()); };
+  }, [load]);
 
   function handleEdit(r: Reminder) {
     setEditingReminder(r);
