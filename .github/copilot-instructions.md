@@ -27,28 +27,29 @@ EdgePet 是 Windows 桌面寵物應用程式：使用者透過寫日誌、與 AI
 src/
 ├── components/
 │   ├── EggScreen/        # 首次孵蛋全屏（idle → cracking → revealed）
-│   ├── TabBar/           # 頂部主 Tab bar（journal/tasks/schedule/crm）
+│   ├── TabBar/           # 頂部主 Tab bar（journal/tasks/reminder/crm）
 │   ├── JournalList/      # 左欄：[日誌][筆記] Sub-Tab + 日期列表
 │   ├── JournalEditor/    # 中欄：Markdown 日誌編輯器（[[autocomplete]] + BacklinksPanel）
 │   ├── NotesList/        # 左欄：筆記卡片列表（Sub-Tab 筆記模式）
 │   ├── NoteEditor/       # 中欄：筆記編輯器（title input + MDEditor + [[autocomplete]]）
 │   ├── BacklinksPanel/   # 反向連結面板（折疊式，日誌/筆記共用）
 │   ├── TasksView/        # Tasks Tab：全幅 Todo 列表
-│   ├── ScheduleView/     # Schedule Tab：Cron 排程三欄（任務清單 ｜ 詳情 ｜ 執行記錄）
+│   ├── ScheduleView/     # 提醒 Tab（顯示「🔔 提醒」）：提醒管理（提醒清單 ｜ 新增表單）；C1 改版取代舊 Cron 排程 UI
+│   ├── ReminderPopupWindow/ # Tauri 原生子視窗提醒彈窗（?popup=1 路由；dismiss/snooze 按鈕）
 │   ├── CrmView/          # CRM Tab：三欄（聯絡人清單 ｜ 聯絡人詳情 ｜ 互動記錄）（待實作）
 │   ├── PetPanel/         # 右上：寵物狀態卡（屬性條、進化進度、⚙ 設定）
 │   │   └── SettingsModal.tsx  # AI 設定、主題、筆記資料夾
 │   └── ChatWindow/       # 右下：AI 串流聊天視窗
-│       ├── parseWidgets.ts    # parseMessage() → Segment[]（text | widget）
-│       └── WidgetRenderer.tsx # sandbox iframe widget 渲染（no-CDN，純 SVG）
+│       ├── parseWidgets.ts    # parseMessage() → Segment[]（text | widget | widget-error）；tryRescueWidget() 處理截斷/未閉合圍欄
+│       └── WidgetRenderer.tsx # sandbox iframe widget 渲染（no-CDN，純 SVG）；fixWidgetCode() 自動修正 AI 輸出的常見錯誤
 ├── hooks/
 │   ├── usePet.ts         # pet state + listen('pet:updated')
 │   ├── useJournal.ts     # journal list, debounce save, keyword bonus
 │   ├── useChat.ts        # chat history, streaming, chat_count+evo sync
 │   ├── useTodos.ts       # todo CRUD
 │   ├── useNotes.ts       # notes CRUD + selectedNote
-│   ├── useCronRunner.ts  # Cron 自動執行（cron-parser v5，60s 輪詢 + last_run_at 防重複）
-│   └── (useCron 邏輯整合於 ScheduleView)
+│   ├── useCronRunner.ts  # @deprecated（C1 後停用）：舊 Cron 自動執行，保留不刪
+│   └── useReminderRunner.ts # 30s 輪詢 check_due_reminders；到期→ new WebviewWindow 開提醒子視窗
 ├── lib/
 │   ├── db.ts             # 所有 SQLite invoke 封裝（唯一前端 DB 入口）
 │   ├── ai.ts             # sendChat 雙模式入口
@@ -61,7 +62,7 @@ src/
 
 src-tauri/
 ├── src/
-│   ├── lib.rs            # Tauri 主進程，初始化 DB pool，執行 migrations 001～005；建立 data/{journals,crm,notes}/ 目錄
+│   ├── lib.rs            # Tauri 主進程，初始化 DB pool，執行 migrations 001～006；建立 data/{journals,crm,notes}/ 目錄
 │   ├── commands/
 │   │   ├── pet.rs        # get_pet, update_pet, hatch_pet
 │   │   ├── journal.rs    # get_journals, get_journal, save_journal（含 [[]] 解析 + .md 備份）, delete_journal
@@ -70,7 +71,8 @@ src-tauri/
 │   │   ├── heartbeat.rs  # run_heartbeat（每日去重，5 屬性 +1）
 │   │   ├── evolution.rs  # check_evolution（驗證門檻，進化，重算 evo_progress）
 │   │   ├── todos.rs      # get_todos, create_todo, toggle_todo, update_todo, delete_todo
-│   │   ├── cron.rs       # get/create/toggle/delete_cron_task, get_task_logs, run_cron_task
+│   │   ├── cron.rs       # get/create/toggle/delete_cron_task, get_task_logs, run_cron_task（保留，舊資料相容）
+│   │   ├── reminders.rs  # get/create/delete_reminder, check_due_reminders, dismiss_reminder, snooze_reminder
 │   │   ├── notes.rs      # get_notes, get_note, create_note, save_note, delete_note, get_backlinks, set_notes_folder
 │   │   └── crm.rs        # get/create/update/delete_contact, get/create/delete_interaction（含 .md 備份）
 │   └── mod.rs
@@ -79,7 +81,8 @@ src-tauri/
 │   ├── 002_add_todos.sql        # todos + ALTER TABLE pet ADD COLUMN last_todo_date
 │   ├── 003_add_cron_tasks.sql   # cron_tasks, task_logs
 │   ├── 004_add_notes.sql        # notes, note_links + ALTER TABLE pet ADD COLUMN last_note_date
-│   └── 005_add_crm.sql          # contacts, interactions + ALTER TABLE pet ADD COLUMN last_crm_date
+│   ├── 005_add_crm.sql          # contacts, interactions + ALTER TABLE pet ADD COLUMN last_crm_date
+│   └── 006_add_reminders.sql    # reminders（標題、下次觸發時間、repeat_type、action_type、is_active、snoozed_until）
 └── tauri.conf.json
 ```
 
@@ -192,6 +195,19 @@ CREATE TABLE note_links (
   UNIQUE(source_type, source_id, target_type, target_id)
 );
 
+-- 提醒（006_add_reminders.sql）
+CREATE TABLE reminders (
+  id               INTEGER PRIMARY KEY AUTOINCREMENT,
+  title            TEXT    NOT NULL,
+  remind_at        TEXT    NOT NULL,  -- ISO YYYY-MM-DDTHH:MM，下次觸發時間
+  repeat_type      TEXT    NOT NULL DEFAULT 'none',  -- none|daily|weekly|monthly
+  action_type      TEXT    NOT NULL DEFAULT 'none',  -- none|heartbeat（關閉彈窗時觸發屬性 +1）
+  is_active        INTEGER NOT NULL DEFAULT 1,
+  snoozed_until    TEXT,              -- 貪睡到指定時間（ISO），NULL = 未貪睡
+  last_reminded_at TEXT,
+  created_at       TEXT    NOT NULL
+);
+
 -- CRM（005_add_crm.sql）
 CREATE TABLE contacts (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -270,7 +286,7 @@ CREATE TABLE interactions (
 - **AI 對話**：每次 AI 回覆後 `chat_count +1`、重算 `evo_progress`、`emit("pet:updated")`。
 - **Todo 完成**（0→1）：`last_todo_date ≠ today` → `patience +1`（Rust `toggle_todo`）；反向操作（1→0）不扣分。
 - **筆記儲存**：`last_note_date ≠ today` → `insight +1`（Rust `create_note` / `save_note`）；每日首次計分。
-- **heartbeat**：`run_heartbeat` 每日去重，5 項屬性各 +1；由 Cron 排程 UI 手動設定觸發（Phase A2 實作後可自動執行）。
+- **heartbeat**：`run_heartbeat` 每日去重，5 項屬性各 +1；**C1 改版後**由 `action_type='heartbeat'` 的提醒彈窗「關閉」動作觸發（`dismiss_reminder` 內呼叫）；使用者建立每日重複提醒並在彈窗中點「關閉」即可計分。
 - **CRM 互動記錄**：`create_interaction` 後，`last_crm_date ≠ today` → `creativity +1`；`follow_up_date` 非空 → 自動 `INSERT INTO todos`（標題「跟進：{name}」）。
 - 進化條件需同時滿足日誌天數與對話次數（見 `src/lib/evolution.ts`）。
 
@@ -338,6 +354,19 @@ pnpm tauri build
 | fix | ✅ | `06f4fe6` | Pet struct 補齊 last_todo/note/crm_date，修復 sqlx panic |
 | fix | ✅ | `966c346` | 可攜版路徑：SQLite + 筆記備份改存 exe 同層 `data/` 目錄 |
 | fix | ✅ | — | 日誌 & CRM Markdown 備份至 `data/journals/` 和 `data/crm/` |
-| B1 | 🚧 | — | ChatWindow 生成式 UI（`show-widget` 圍欄 + sandbox iframe，無外部 CDN） |
+| B1 | ✅ | — | ChatWindow 生成式 UI（`show-widget` 圍欄 + sandbox iframe，無外部 CDN） |
+| fix | ✅ | `c3009db` | Widget SVG CSS 類別選擇器 `.` 前綴修正 + postMessage ev.source 來源過濾 |
+| fix | ✅ | `a680053` | WidgetRenderer `fixWidgetCode`：rx/ry CSS 屬性自動補 `px` |
+| fix | ✅ | `ce87393` | Widget JSON 截斷救援（`tryRescueWidget`）+ `widget-error` Segment 型別 + AI prompt 800 字元限制 |
+| fix | ✅ | `8e3705b` | SVG 截斷自動補閉合 `</svg>` 標籤 |
+| fix | ✅ | `80d0576` | 未閉合 `show-widget` 圍欄救援（統一 `tryRescueWidget`，處理 token 耗盡導致缺少結尾 ` ``` `） |
+| fix | ✅ | `b6d896b` | "Made with ❤️ by 乙仔" 字體樣式修正（`text-xs text-gray-700` → `text-sm text-gray-400`） |
+| fix | ✅ | `5dbbc6c` | AI 靜默失敗修復：`useChat.send` 加 try/catch、空回應顯示提示訊息、`chat_count` 條件計分 |
+| fix | ✅ | `2c3eef8` | SVG 自動注入 `viewBox` + 響應式縮放（`max-width: 100%; height: auto`），修復圖表部分顯示問題 |
+| fix | ✅ | `2f5f020` | think 區塊摺疊顯示（`parseThinkContent`）+ 移除誤導性錯誤訊息 |
+| fix | ✅ | `e3b483b` | 遠端 API 送出後無視覺回饋：`onStatus` 連線狀態 + 移除 streaming 指示器條件 |
+| fix | ✅ | `6202516` | Widget 圖表不完整：`maxOutputTokens` 512→1536 + SVG 移除固定 width/height 屬性 |
+| fix | ✅ | `02c71b2` | 新增 README.md + 修正 LICENSE（專案名稱、Threads domain、準據法） |
+| C1 | 🔲 | — | 排程系統改版為提醒系統（Tauri 原生子視窗、snooze/dismiss、heartbeat 整合、重複類型） |
 
-> 核心功能均已完成。B1 為進階強化功能（可視化 Widget），尚待實作。詳細規格見 [plan.md - B1](../plan.md#b1chatwindow-生成式-ui--可視化-widget)。
+> 核心功能均已完成。C1 提醒系統為下一個主要開發目標（詳見 [plan.md - C1](../plan.md#c1排程系統改版為提醒管理系統)）。
