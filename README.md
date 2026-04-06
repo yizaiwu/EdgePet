@@ -164,20 +164,6 @@ EdgePet 內建**完全離線**的 AI 對話，無需 API Key 或網路連線（�
 C:\Users\{你的使用者名稱}\AppData\Local\studio.yijia.edgepet\EBWebView\Default\Service Worker\CacheStorage\
 ```
 
-**搬移到新電腦（免重新下載）：**
-
-```powershell
-# 原機器：複製整個 WebView2 profile
-Copy-Item -Recurse `
-  "$env:LOCALAPPDATA\studio.yijia.edgepet\EBWebView\Default" `
-  "D:\備份\EdgePet-WebView-Default"
-
-# 新機器：貼入對應位置（確保 EdgePet 已完全關閉）
-Copy-Item -Recurse `
-  "D:\備份\EdgePet-WebView-Default" `
-  "$env:LOCALAPPDATA\studio.yijia.edgepet\EBWebView\Default"
-```
-
 ### 為什麼速度比較慢？
 
 本地 AI 採用 **CPU-only + WebView2/JavaScript** 推理環境，無 GPU 加速：
@@ -295,7 +281,7 @@ edgepet.exe（或 tauri dev 模式下的 target/debug/）
 - [Hugging Face](https://huggingface.co/) — 提供開放的 ONNX 量化模型（`onnx-community/Qwen3-0.6B-ONNX`）
 - [uiwjs/react-md-editor](https://github.com/uiwjs/react-md-editor) — 順手的 Markdown 所見即所得編輯器
 - [Vercel AI SDK](https://github.com/vercel/ai) — 簡潔的串流 AI 介面
-- [GitHub Copilot Pro](https://github.com/features/copilot)（Claude Sonnet 4.6）— 全程 AI 協同開發，9 個專責代理人協作完成本專案
+- [GitHub Copilot Pro](https://github.com/features/copilot)（Claude Sonnet 4.6）— 全程 AI 協同開發，9 個 AI 專責代理人協作完成本專案
 
 ---
 
