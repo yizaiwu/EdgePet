@@ -50,24 +50,9 @@ export function parseMessage(content: string): Segment[] {
         segments.push({ type: 'text', text: match[0] });
       }
     } catch {
-      // JSON parse 失敗：先嘗試用 regex 搶救 widget_code（應對 AI 截斷輸出）
-      const raw = match[1].trim();
-      const codeMatch = /"widget_code"\s*:\s*"((?:[^\\"]|\\.)*)"/.exec(raw);
-      const titleMatch = /"title"\s*:\s*"([^"]*)"/.exec(raw);
-      if (codeMatch?.[1]) {
-        const code = codeMatch[1]
-          .replace(/\\"/g, '"')
-          .replace(/\\\\/g, '\\')
-          .replace(/\\n/g, '\n');
-        segments.push({
-          type: 'widget',
-          title: titleMatch?.[1] ?? '',
-          code,
-        });
-      } else {
-        // 完全無法解析，顯示友善錯誤提示
-        segments.push({ type: 'widget-error' });
-      }
+      // JSON parse 失敗：嘗試 regex 搶救（應對 AI 截斷輸出）
+      const rescued = tryRescueWidget(match[1].trim());
+      segments.push(rescued ?? { type: 'widget-error' });
     }
 
     lastIndex = match.index + match[0].length;
@@ -75,11 +60,73 @@ export function parseMessage(content: string): Segment[] {
 
   // 圍欄後的剩餘文字
   if (lastIndex < content.length) {
-    const text = content.slice(lastIndex);
-    if (text) segments.push({ type: 'text', text });
+    const remaining = content.slice(lastIndex);
+
+    // 偵測未閉合的 show-widget 圍欄（AI token 用盡時圍欄 ``` 未輸出）
+    const openIdx = remaining.lastIndexOf(FENCE_OPEN);
+    if (openIdx !== -1) {
+      // 圍欄前的純文字
+      const before = remaining.slice(0, openIdx).trimEnd();
+      if (before) segments.push({ type: 'text', text: before });
+
+      // 嘗試從圍欄後的殘餘內容搶救 widget_code
+      const rawAfterFence = remaining.slice(openIdx + FENCE_OPEN.length).trim();
+      const rescued = tryRescueWidget(rawAfterFence);
+      segments.push(rescued ?? { type: 'widget-error' });
+    } else {
+      if (remaining) segments.push({ type: 'text', text: remaining });
+    }
   }
 
   return segments.length > 0 ? segments : [{ type: 'text', text: content }];
+}
+
+/**
+ * 從截斷的 JSON 字串嘗試搶救 widget。
+ * 支援兩種截斷情況：
+ *   A. JSON 完整但 widget_code 被截在中間（無閉合 `"`）
+ *   B. JSON 完整但 widget_code 被截在 `</svg>` 前
+ */
+function tryRescueWidget(raw: string): Extract<Segment, { type: 'widget' }> | null {
+  // 先試 JSON.parse（JSON 完整的情況）
+  try {
+    const parsed = JSON.parse(raw) as { title?: unknown; widget_code?: unknown };
+    if (typeof parsed.widget_code === 'string' && parsed.widget_code) {
+      return {
+        type: 'widget',
+        title: typeof parsed.title === 'string' ? parsed.title : '',
+        code: parsed.widget_code,
+      };
+    }
+  } catch { /* 截斷，繼續 */ }
+
+  // regex 搶救：找 widget_code 開頭，取到最後一個字元（不要求閉合 "）
+  const titleMatch = /"title"\s*:\s*"([^"]*)"/.exec(raw);
+  const codeStart = raw.indexOf('"widget_code"');
+  if (codeStart === -1) return null;
+
+  // 找 widget_code 值的開頭引號
+  const valueStart = raw.indexOf('"', raw.indexOf(':', codeStart) + 1);
+  if (valueStart === -1) return null;
+
+  // 取值直到字串結尾（截斷），處理反轉義
+  let rawCode = raw.slice(valueStart + 1);
+  // 若有閉合 " 則截到那裡
+  const closeMatch = /(?<!\\)"/.exec(rawCode);
+  if (closeMatch) rawCode = rawCode.slice(0, closeMatch.index);
+
+  const code = rawCode
+    .replace(/\\"/g, '"')
+    .replace(/\\\\/g, '\\')
+    .replace(/\\n/g, '\n')
+    .replace(/\\t/g, '\t');
+
+  if (!code.trim()) return null;
+  return {
+    type: 'widget',
+    title: titleMatch?.[1] ?? '',
+    code,
+  };
 }
 
 /**
