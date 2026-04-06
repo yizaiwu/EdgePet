@@ -227,8 +227,10 @@ pub async fn dismiss_reminder(
     Ok(())
 }
 
-/// 貢睢提醒：將 remind_at 更新為「現在 + minutes 分鐘」，清除 snoozed_until
-/// 這樣下次輪詢時間到就能正確重新觸發彈窗
+/// 貪睡提醒：
+/// 1. 保留原始提醒完整不變，僅設定 snoozed_until 防止貪睡期間重複彈出
+/// 2. 新增一筆獨立的一次性提醒到 now + minutes，讓使用者在指定時間再次收到通知
+/// 原始提醒繼續顯示在清單，由使用者自行決定是否刪除
 #[tauri::command]
 pub async fn snooze_reminder(
     db: tauri::State<'_, AppDb>,
@@ -236,17 +238,41 @@ pub async fn snooze_reminder(
     minutes: i64,
 ) -> Result<(), String> {
     let pool = &db.0;
-    let new_remind_at = (chrono::Local::now() + chrono::Duration::minutes(minutes))
+
+    // 讀取原始提醒，取得標題與動作類型以便複製給新提醒
+    let reminder: Reminder = sqlx::query_as("SELECT * FROM reminders WHERE id = ?")
+        .bind(id)
+        .fetch_one(pool)
+        .await
+        .map_err(|e| e.to_string())?;
+
+    let snooze_at = (chrono::Local::now() + chrono::Duration::minutes(minutes))
         .format("%Y-%m-%dT%H:%M")
         .to_string();
+    let now_iso = chrono::Utc::now().to_rfc3339();
+
+    // 在原始提醒設定 snoozed_until，避免貪睡期間持續觸發彈窗
+    sqlx::query("UPDATE reminders SET snoozed_until = ? WHERE id = ?")
+        .bind(&snooze_at)
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(|e| e.to_string())?;
+
+    // 新增獨立的一次性貪睡提醒，繼承原始標題與動作類型
     sqlx::query(
-        "UPDATE reminders SET remind_at = ?, snoozed_until = NULL WHERE id = ?",
+        "INSERT INTO reminders
+         (title, remind_at, repeat_type, action_type, is_active, snoozed_until, last_reminded_at, created_at)
+         VALUES (?, ?, 'none', ?, 1, NULL, NULL, ?)",
     )
-    .bind(&new_remind_at)
-    .bind(id)
+    .bind(&reminder.title)
+    .bind(&snooze_at)
+    .bind(&reminder.action_type)
+    .bind(&now_iso)
     .execute(pool)
     .await
     .map_err(|e| e.to_string())?;
+
     Ok(())
 }
 
