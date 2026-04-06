@@ -23,7 +23,17 @@ interface Props {
   widgetCode: string;
 }
 
+/**
+ * 修正 AI 常見 SVG 錯誤：
+ *  - CSS 內的 rx:N / ry:N 無單位數字補上 px（CSS Geometry Properties 要求 <length>）
+ *    例：rx:6 → rx: 6px；SVG attribute rx="6" 則不受影響
+ */
+function fixWidgetCode(code: string): string {
+  return code.replace(/\b(rx|ry)\s*:\s*(\d+(?:\.\d+)?)(?=\s*[;}\s])/g, '$1: $2px');
+}
+
 function buildSrcdoc(widgetCode: string): string {
+  const fixedCode = fixWidgetCode(widgetCode);
   return `<!DOCTYPE html>
 <html>
 <head>
@@ -45,7 +55,7 @@ function buildSrcdoc(widgetCode: string): string {
 </style>
 </head>
 <body>
-${widgetCode}
+${fixedCode}
 <script>
 (function () {
   function report() {
