@@ -100,6 +100,13 @@ export default function ChatWindow({ pet, onPetUpdated }: Props) {
                         {seg.text.trim()}
                       </div>
                     ) : null
+                  ) : seg.type === 'widget-error' ? (
+                    <div
+                      key={i}
+                      className="my-1 rounded-lg bg-gray-900 border border-red-800 px-3 py-2 text-xs text-red-400"
+                    >
+                      ⚠ 圖表生成失敗（SVG 輸出被截斷）。請重新詢問並要求「簡單版圖表」。
+                    </div>
                   ) : (
                     <WidgetRenderer key={i} widgetCode={seg.code} />
                   ),

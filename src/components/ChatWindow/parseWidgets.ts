@@ -10,7 +10,8 @@
 
 export type Segment =
   | { type: 'text'; text: string }
-  | { type: 'widget'; title: string; code: string };
+  | { type: 'widget'; title: string; code: string }
+  | { type: 'widget-error' };
 
 const FENCE_OPEN = '```show-widget';
 const FENCE_CLOSE = '```';
@@ -49,8 +50,24 @@ export function parseMessage(content: string): Segment[] {
         segments.push({ type: 'text', text: match[0] });
       }
     } catch {
-      // JSON parse 失敗，降級為純文字
-      segments.push({ type: 'text', text: match[0] });
+      // JSON parse 失敗：先嘗試用 regex 搶救 widget_code（應對 AI 截斷輸出）
+      const raw = match[1].trim();
+      const codeMatch = /"widget_code"\s*:\s*"((?:[^\\"]|\\.)*)"/.exec(raw);
+      const titleMatch = /"title"\s*:\s*"([^"]*)"/.exec(raw);
+      if (codeMatch?.[1]) {
+        const code = codeMatch[1]
+          .replace(/\\"/g, '"')
+          .replace(/\\\\/g, '\\')
+          .replace(/\\n/g, '\n');
+        segments.push({
+          type: 'widget',
+          title: titleMatch?.[1] ?? '',
+          code,
+        });
+      } else {
+        // 完全無法解析，顯示友善錯誤提示
+        segments.push({ type: 'widget-error' });
+      }
     }
 
     lastIndex = match.index + match[0].length;

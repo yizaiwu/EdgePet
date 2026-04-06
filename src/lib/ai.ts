@@ -45,11 +45,14 @@ function buildSystemPrompt(pet: Pet, customPrompt: string, aiMode: string): stri
       `\`\`\`show-widget\n` +
       `{"title":"圖表名稱","widget_code":"<svg width=\\"400\\" height=\\"200\\" xmlns=\\"http://www.w3.org/2000/svg\\">...</svg>"}\n` +
       `\`\`\`\n` +
-      `SVG 撰寫規則（務必遵守，否則樣式不生效）：\n` +
+      `SVG 撰寫規則（務必遵守，否則圖表異常）：\n` +
       `1. CSS class 選擇器必須加 . 前綴：.box{fill:red} 不能寫成 box{fill:red}\n` +
       `2. rx/ry 圓角用 SVG 屬性而非 CSS：<rect rx="5" /> 不能寫 rx:5 在 CSS 裡\n` +
       `3. 禁止引用任何外部 CDN，只能用純 SVG + inline CSS/JS\n` +
-      `4. widget_code 必須是完整有效的 JSON 字串，不能截斷`;
+      `4. widget_code 字元數必須嚴格控制在 800 字以內，圖表要極度精簡\n` +
+      `5. 優先用 fill 屬性直接設色（fill="#f00"）而非 CSS class，減少 JSON 體積\n` +
+      `6. 禁止大段複雜路徑；形狀只用 <rect> <circle> <text> <line>\n` +
+      `7. widget_code 必須是完整、可直接 JSON.parse 的字串，不可截斷`;
   }
 
   return prompt;
