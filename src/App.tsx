@@ -16,9 +16,8 @@ import CrmView       from './components/CrmView';
 import { usePet }    from './hooks/usePet';
 import { useJournal } from './hooks/useJournal';
 import { useNotes }  from './hooks/useNotes';
-import { useCronRunner } from './hooks/useCronRunner';
-import type { Pet, CronTask }  from './lib/types';
-import { getCronTasks } from './lib/db';
+import { useReminderRunner } from './hooks/useReminderRunner';
+import type { Pet }  from './lib/types';
 
 // 可調整欄寬 / 面板高度（localStorage 持久化）
 function loadInt(key: string, def: number) {
@@ -83,9 +82,7 @@ export default function App() {
     loadNotes, selectNote, addNote, updateNote, removeNote,
   } = useNotes();
 
-  const [cronTasks, setCronTasks] = useState<CronTask[]>([]);
-  useEffect(() => { getCronTasks().then(setCronTasks); }, []);
-  useCronRunner(cronTasks);
+  useReminderRunner();
 
   useEffect(() => { loadNotes(); }, [loadNotes]);
 
@@ -204,7 +201,7 @@ export default function App() {
         )}
 
         {activeTab === 'schedule' && (
-          <ScheduleView onTasksChanged={() => getCronTasks().then(setCronTasks)} />
+          <ScheduleView />
         )}
 
         {activeTab === 'crm' && (
@@ -219,7 +216,7 @@ export default function App() {
 
         {/* 右欄：永遠顯示 */}
         <aside style={{ width: rightColW }} className="shrink-0 flex flex-col bg-gray-900 overflow-hidden">
-          <PetPanel pet={pet} cronTaskCount={cronTasks.filter(t => t.is_enabled).length} />
+          <PetPanel pet={pet} />
           {/* 上下分割拖曳把手 */}
           <div
             className="h-1 shrink-0 bg-gray-700 hover:bg-purple-600 active:bg-purple-500 cursor-row-resize transition-colors"

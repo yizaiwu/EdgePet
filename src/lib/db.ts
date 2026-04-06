@@ -3,7 +3,7 @@
  * 所有 SQLite CRUD 操作的唯一前端入口，透過 invoke() 呼叫 Rust commands。
  */
 import { invoke } from '@tauri-apps/api/core';
-import type { Pet, PetMutable, JournalEntry, ChatMessage, Todo, CronTask, TaskLog, NoteSummary, NoteDetail, BacklinkItem, Contact, Interaction } from './types';
+import type { Pet, PetMutable, JournalEntry, ChatMessage, Todo, CronTask, TaskLog, NoteSummary, NoteDetail, BacklinkItem, Contact, Interaction, Reminder } from './types';
 
 // ── Pet ────────────────────────────────────────────────────────────────────
 
@@ -203,4 +203,30 @@ export async function createInteraction(
 }
 export async function deleteInteraction(id: number): Promise<void> {
   return invoke('delete_interaction', { id });
+}
+
+// ── Reminders ────────────────────────────────────────────────────────────────────────
+
+export async function getReminders(): Promise<Reminder[]> {
+  return invoke<Reminder[]>('get_reminders');
+}
+export async function createReminder(
+  title: string,
+  remindAt: string,
+  repeatType: string,
+  actionType: string,
+): Promise<Reminder> {
+  return invoke<Reminder>('create_reminder', { title, remindAt, repeatType, actionType });
+}
+export async function deleteReminder(id: number): Promise<void> {
+  return invoke('delete_reminder', { id });
+}
+export async function checkDueReminders(): Promise<Reminder[]> {
+  return invoke<Reminder[]>('check_due_reminders');
+}
+export async function dismissReminder(id: number): Promise<void> {
+  return invoke('dismiss_reminder', { id });
+}
+export async function snoozeReminder(id: number, minutes: number): Promise<void> {
+  return invoke('snooze_reminder', { id, minutes });
 }

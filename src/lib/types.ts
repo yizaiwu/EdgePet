@@ -122,3 +122,19 @@ export interface Interaction {
   follow_up_date: string | null;
   created_at: string;
 }
+
+/** 提醒事項（對應 SQLite reminders 表） */
+export interface Reminder {
+  id: number;
+  title: string;
+  /** YYYY-MM-DDTHH:MM 本地時間 */
+  remind_at: string;
+  /** 'none' | 'daily' | 'weekly' | 'monthly' */
+  repeat_type: string;
+  /** 'none' | 'heartbeat' */
+  action_type: string;
+  is_active: number;  // 0 | 1
+  snoozed_until: string | null;
+  last_reminded_at: string | null;
+  created_at: string;
+}

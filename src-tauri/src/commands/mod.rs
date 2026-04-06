@@ -6,5 +6,6 @@ pub mod heartbeat;
 pub mod journal;
 pub mod notes;
 pub mod pet;
+pub mod reminders;
 pub mod settings;
 pub mod todos;

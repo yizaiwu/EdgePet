@@ -85,6 +85,15 @@ pub fn run() {
                     }
                 }
 
+                // Migration v6
+                let migration_sql_6 = include_str!("../migrations/006_add_reminders.sql");
+                for stmt in migration_sql_6.split(';') {
+                    let stmt = stmt.trim();
+                    if !stmt.is_empty() {
+                        let _ = sqlx::query(stmt).execute(&pool).await;
+                    }
+                }
+
                 // 確保 pet 表所有 ALTER TABLE 欄位存在
                 // 防止舊 DB 缺欄位導致 sqlx 準備陳述快取錯位 panic（row.rs index out of bounds）
                 for col_sql in &[
@@ -189,6 +198,12 @@ pub fn run() {
             commands::crm::get_interactions,
             commands::crm::create_interaction,
             commands::crm::delete_interaction,
+            commands::reminders::get_reminders,
+            commands::reminders::create_reminder,
+            commands::reminders::delete_reminder,
+            commands::reminders::check_due_reminders,
+            commands::reminders::dismiss_reminder,
+            commands::reminders::snooze_reminder,
         ])
         .run(tauri::generate_context!())
         .expect("Tauri 應用程式執行失敗");

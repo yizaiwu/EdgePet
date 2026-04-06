@@ -145,6 +145,7 @@ async function sendChatRemote(
   model: string,
   onChunk: (text: string) => void,
   onDone: () => void,
+  onStatus?: (status: string) => void,
 ): Promise<void> {
   try {
     // 動態 import 讓遠端模式不影響本地模式的 bundle 體積
@@ -152,6 +153,7 @@ async function sendChatRemote(
     const { streamText } = await import('ai');
 
     const openai = createOpenAI({ baseURL, apiKey });
+    onStatus?.('connecting');
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const result = await (streamText as unknown as (...args: any[]) => ReturnType<typeof streamText>)({
       model: openai(model),
