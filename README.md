@@ -9,6 +9,7 @@
 
 - [專案特色](#專案特色)
 - [技術棧](#技術棧)
+- [AI 輔助開發](#ai-輔助開發)
 - [系統需求](#系統需求)
 - [快速開始](#快速開始)
 - [本地 AI 使用說明](#本地-ai-使用說明)
@@ -71,6 +72,35 @@
 |------|------|
 | [`@uiw/react-md-editor`](https://github.com/uiwjs/react-md-editor) | WYSIWYG Markdown 編輯器 |
 | [`cron-parser`](https://github.com/harrisiirak/cron-parser) | Cron 表達式解析 |
+
+---
+
+## AI 輔助開發
+
+本專案全程採用 **GitHub Copilot Pro**（VS Code 擴充功能）搭配 **Claude Sonnet 4.6** 模型進行 AI 協同開發，使用多代理人（Multi-Agent）架構，由主協調者依任務性質動態呼叫專責子代理人。
+
+### 開發工具
+
+| 工具 | 說明 |
+|------|------|
+| [GitHub Copilot Pro](https://github.com/features/copilot) | VS Code AI 程式設計助理，提供即時程式碼補全與對話式開發 |
+| Claude Sonnet 4.6 | GitHub Copilot 底層採用的 Anthropic 語言模型 |
+
+### AI 代理人架構（Multi-Agent）
+
+開發過程共使用 **9 個 AI 代理人**各司其職，複合任務遵循 `ep-planner → ep-developer → ep-reviewer` 標準流程：
+
+| # | 代理人 | 角色 | 負責範圍 |
+|---|--------|------|----------|
+| 1 | **主協調者**（edgepet-dev） | 統籌規劃、任務委派 | 分析需求、選擇合適子代理人、整合各方成果 |
+| 2 | `ep-planner` | 需求分析師 | 分析功能需求、拆解任務步驟、產出實作藍圖 |
+| 3 | `ep-developer` | 全端工程師 | 實作 React 元件、Rust Tauri commands、TypeScript hooks（TDD 工作流） |
+| 4 | `ep-reviewer` | 程式碼審查員 | 審查程式碼品質、OWASP 安全弱點、型別正確性 |
+| 5 | `ep-debugger` | 除錯專家 | 修復 Build 錯誤、TypeScript 型別錯誤、Rust 編譯錯誤、執行期崩潰 |
+| 6 | `ep-optimizer` | 效能優化師 | 重構程式碼、優化 React 效能、精簡 SQLite 查詢、消除冗餘邏輯 |
+| 7 | `ep-db` | 資料庫工程師 | SQLite Schema 設計、Migrations 撰寫、CRUD 指令實作 |
+| 8 | `ep-ai` | AI 整合工程師 | Transformers.js / ONNX 整合、Vercel AI SDK 串流、離線推理 Web Worker |
+| 9 | `ep-ui` | UI／UX 設計師 | TailwindCSS 樣式、三欄式佈局、主題切換、動畫效果、無障礙設計 |
 
 ---
 
@@ -265,6 +295,7 @@ edgepet.exe（或 tauri dev 模式下的 target/debug/）
 - [Hugging Face](https://huggingface.co/) — 提供開放的 ONNX 量化模型（`onnx-community/Qwen3-0.6B-ONNX`）
 - [uiwjs/react-md-editor](https://github.com/uiwjs/react-md-editor) — 順手的 Markdown 所見即所得編輯器
 - [Vercel AI SDK](https://github.com/vercel/ai) — 簡潔的串流 AI 介面
+- [GitHub Copilot Pro](https://github.com/features/copilot)（Claude Sonnet 4.6）— 全程 AI 協同開發，9 個專責代理人協作完成本專案
 
 ---
 
