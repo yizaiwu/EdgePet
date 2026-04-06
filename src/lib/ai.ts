@@ -49,7 +49,7 @@ function buildSystemPrompt(pet: Pet, customPrompt: string, aiMode: string): stri
       `1. CSS class 選擇器必須加 . 前綴：.box{fill:red} 不能寫成 box{fill:red}\n` +
       `2. rx/ry 圓角用 SVG 屬性而非 CSS：<rect rx="5" /> 不能寫 rx:5 在 CSS 裡\n` +
       `3. 禁止引用任何外部 CDN，只能用純 SVG + inline CSS/JS\n` +
-      `4. widget_code 字元數必須嚴格控制在 800 字以內，圖表要極度精簡\n` +
+      `4. widget_code 字元數必須嚴格控制在 600 字以內；資料點最多 5 個，不要逐年描點\n` +
       `5. 優先用 fill 屬性直接設色（fill="#f00"）而非 CSS class，減少 JSON 體積\n` +
       `6. 禁止大段複雜路徑；形狀只用 <rect> <circle> <text> <line>\n` +
       `7. widget_code 必須是完整、可直接 JSON.parse 的字串，不可截斷`;
@@ -156,7 +156,7 @@ async function sendChatRemote(
     const result = await (streamText as unknown as (...args: any[]) => ReturnType<typeof streamText>)({
       model: openai(model),
       messages,
-      maxOutputTokens: 512,
+      maxOutputTokens: 1536,
     });
 
     for await (const delta of result.textStream) {

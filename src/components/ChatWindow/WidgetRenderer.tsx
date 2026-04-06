@@ -33,13 +33,17 @@ function fixWidgetCode(code: string): string {
   // 1. CSS rx/ry 補 px
   let fixed = code.replace(/\b(rx|ry)\s*:\s*(\d+(?:\.\d+)?)(?=\s*[;}\s])/g, '$1: $2px');
 
-  // 2. 若 SVG 有 width/height 但無 viewBox，自動注入 viewBox 使圖表可等比縮放
+  // 2. 若 SVG 有 width/height 但無 viewBox，自動注入 viewBox 並移除固定屬性，讓 CSS 改控縮放
   fixed = fixed.replace(/<svg([^>]*)>/i, (match: string, attrs: string) => {
     if (/viewBox/i.test(attrs)) return match;
     const wm = /\bwidth=["']?(\d+(?:\.\d+)?)["']?/i.exec(attrs);
     const hm = /\bheight=["']?(\d+(?:\.\d+)?)["']?/i.exec(attrs);
     if (wm && hm) {
-      return match.replace('>', ` viewBox="0 0 ${wm[1]} ${hm[1]}">`);
+      // 移除固定 width/height 屬性，就不會和 CSS 衝突
+      const cleanAttrs = attrs
+        .replace(/\s*\bwidth=["']?[\d.]+["']?/gi, '')
+        .replace(/\s*\bheight=["']?[\d.]+["']?/gi, '');
+      return `<svg${cleanAttrs} viewBox="0 0 ${wm[1]} ${hm[1]}">`;
     }
     return match;
   });
@@ -73,7 +77,7 @@ function buildSrcdoc(widgetCode: string): string {
     overflow: auto;        /* 內容超出就卷動，不被截斷 */
   }
   * { box-sizing: border-box; }
-  svg { display: block; max-width: 100%; height: auto; } /* 響應式縮放，防止寬度超出 iframe 被裁切 */
+  svg { display: block; width: 100%; height: auto; } /* viewBox 控制長寬比，移除 max-width 限制避免裁切 */
 </style>
 </head>
 <body>
@@ -84,8 +88,9 @@ ${fixedCode}
     var h = Math.ceil(document.body.scrollHeight);
     if (h > 0) parent.postMessage({ type: 'widget:resize', height: h }, '*');
   }
-  // 立即回報一次
+  // 立即回報一次，再延遲 150ms 後重新量測（等 SVG layout 完成）
   report();
+  setTimeout(report, 150);
   // ResizeObserver 持續監聽內容高度變化
   try {
     new ResizeObserver(report).observe(document.body);
