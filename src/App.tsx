@@ -228,7 +228,7 @@ export default function App() {
           <div style={{ height: chatPanelH }} className="shrink-0 overflow-hidden flex flex-col">
             <ChatWindow pet={pet} onPetUpdated={refetch} />
           </div>
-          <p className="text-center text-gray-700 text-xs py-1 shrink-0">Made with ❤️ by 乙仔</p>
+          <p className="text-center text-gray-400 text-sm py-1 shrink-0">Made with ❤️ by 乙仔</p>
         </aside>
       </div>
     </div>

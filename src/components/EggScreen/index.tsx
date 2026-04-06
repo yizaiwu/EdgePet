@@ -117,7 +117,7 @@ export default function EggScreen({ onHatched }: Props) {
         <p className="mt-8 text-gray-500 text-sm animate-pulse">點擊蛋來孵化</p>
       )}
 
-      <p className="absolute bottom-4 text-gray-600 text-xs">Made with ❤️ by 乙仔</p>
+      <p className="absolute bottom-4 text-gray-400 text-sm">Made with ❤️ by 乙仔</p>
     </div>
   );
 }
