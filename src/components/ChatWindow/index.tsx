@@ -153,7 +153,7 @@ export default function ChatWindow({ pet, onPetUpdated }: Props) {
         ))}
 
         {/* 串流中顯示逐字輸出 */}
-        {streaming && (streamText || statusText) && (() => {
+        {streaming && (() => {
           const { thinkBlocks, remainder, isThinking } = parseThinkContent(streamText ?? '');
           return (
             <div className="flex justify-start">

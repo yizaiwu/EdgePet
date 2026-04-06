@@ -93,7 +93,7 @@ export async function sendChat(
   ];
 
   if (aiMode === 'remote' && remoteUrl && remoteKey && remoteModel) {
-    await sendChatRemote(messages, remoteUrl, remoteKey, remoteModel, onChunk, onDone);
+    await sendChatRemote(messages, remoteUrl, remoteKey, remoteModel, onChunk, onDone, onStatus);
   } else {
     sendChatLocal(
       messages,
