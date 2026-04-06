@@ -16,29 +16,40 @@ export function useReminderRunner() {
         const due = await checkDueReminders();
         for (const r of due) {
           if (openIds.current.has(r.id)) continue;
-          openIds.current.add(r.id);
 
           const label = `reminder-${r.id}`;
-          const url = `/?popup=1&reminderId=${r.id}&reminderTitle=${encodeURIComponent(r.title)}`;
+          // 使用完整 origin，確保開發與生產環境都能正確解析
+          const origin = window.location.origin;
+          const url = `${origin}/?popup=1&reminderId=${r.id}&reminderTitle=${encodeURIComponent(r.title)}`;
 
-          const win = new WebviewWindow(label, {
-            url,
-            width: 380,
-            height: 240,
-            decorations: false,
-            alwaysOnTop: true,
-            resizable: false,
-            title: r.title,
-            center: true,
-          });
+          try {
+            const win = new WebviewWindow(label, {
+              url,
+              width: 380,
+              height: 240,
+              decorations: true,
+              alwaysOnTop: true,
+              resizable: false,
+              title: `🔔 ${r.title}`,
+              center: true,
+            });
 
-          // 視窗關閉後從集合移除，允許下次觸發時重新彈出
-          win.once('tauri://destroyed', () => {
-            openIds.current.delete(r.id);
-          });
+            // 視窗成功建立後才加入 openIds
+            openIds.current.add(r.id);
+
+            // 視窗關閉後移除，允許下次觸發時重新彈出
+            win.once('tauri://destroyed', () => {
+              openIds.current.delete(r.id);
+            });
+            win.once('tauri://error', () => {
+              openIds.current.delete(r.id);
+            });
+          } catch (winErr) {
+            console.warn('[ReminderRunner] 建立視窗失敗:', r.id, winErr);
+          }
         }
-      } catch {
-        // 靜默失敗，不阻斷使用者操作
+      } catch (err) {
+        console.warn('[ReminderRunner] 輪詢失敗:', err);
       }
     }
 

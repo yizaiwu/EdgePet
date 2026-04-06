@@ -10,7 +10,7 @@ interface Props {
 const TABS: { id: AppTab; label: string }[] = [
   { id: 'journal',    label: '📓 日誌' },
   { id: 'tasks',      label: '✅ 任務' },
-  { id: 'schedule',   label: '� 提醒' },
+  { id: 'schedule',   label: '\u{1F514} 提醒' },
   { id: 'crm',        label: '📇 CRM' },
 ];
 

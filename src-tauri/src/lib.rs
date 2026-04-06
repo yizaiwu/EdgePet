@@ -200,6 +200,7 @@ pub fn run() {
             commands::crm::delete_interaction,
             commands::reminders::get_reminders,
             commands::reminders::create_reminder,
+            commands::reminders::update_reminder,
             commands::reminders::delete_reminder,
             commands::reminders::check_due_reminders,
             commands::reminders::dismiss_reminder,

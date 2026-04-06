@@ -77,6 +77,44 @@ pub async fn delete_reminder(db: tauri::State<'_, AppDb>, id: i64) -> Result<(),
     Ok(())
 }
 
+#[tauri::command]
+pub async fn update_reminder(
+    db: tauri::State<'_, AppDb>,
+    id: i64,
+    title: String,
+    remind_at: String,
+    repeat_type: String,
+    action_type: String,
+) -> Result<Reminder, String> {
+    let pool = &db.0;
+    let repeat_type = match repeat_type.as_str() {
+        "daily" | "weekly" | "monthly" => repeat_type.as_str(),
+        _ => "none",
+    };
+    let action_type = match action_type.as_str() {
+        "heartbeat" => "heartbeat",
+        _ => "none",
+    };
+    sqlx::query(
+        "UPDATE reminders SET title = ?, remind_at = ?, repeat_type = ?, action_type = ?,
+         snoozed_until = NULL WHERE id = ?",
+    )
+    .bind(&title)
+    .bind(&remind_at)
+    .bind(repeat_type)
+    .bind(action_type)
+    .bind(id)
+    .execute(pool)
+    .await
+    .map_err(|e| e.to_string())?;
+
+    sqlx::query_as::<_, Reminder>("SELECT * FROM reminders WHERE id = ?")
+        .bind(id)
+        .fetch_one(pool)
+        .await
+        .map_err(|e| e.to_string())
+}
+
 /// 回傳所有已到期且尚未貪睡的活躍提醒
 #[tauri::command]
 pub async fn check_due_reminders(db: tauri::State<'_, AppDb>) -> Result<Vec<Reminder>, String> {

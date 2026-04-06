@@ -218,6 +218,15 @@ export async function createReminder(
 ): Promise<Reminder> {
   return invoke<Reminder>('create_reminder', { title, remindAt, repeatType, actionType });
 }
+export async function updateReminder(
+  id: number,
+  title: string,
+  remindAt: string,
+  repeatType: string,
+  actionType: string,
+): Promise<Reminder> {
+  return invoke<Reminder>('update_reminder', { id, title, remindAt, repeatType, actionType });
+}
 export async function deleteReminder(id: number): Promise<void> {
   return invoke('delete_reminder', { id });
 }

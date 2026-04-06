@@ -1,9 +1,9 @@
 /**
  * ScheduleView – 提醒管理 Tab（C1 改版）
- * 左欄：目前提醒列表；右欄：新增表單
+ * 左欄：目前提醒列表；右欄：新增 / 編輯表單
  */
 import { useState, useEffect, useCallback } from 'react';
-import { getReminders, createReminder, deleteReminder } from '../../lib/db';
+import { getReminders, createReminder, updateReminder, deleteReminder } from '../../lib/db';
 import type { Reminder } from '../../lib/types';
 
 function repeatLabel(type: string) {
@@ -29,6 +29,7 @@ function defaultRemindAt() {
 
 export default function ScheduleView() {
   const [reminders, setReminders] = useState<Reminder[]>([]);
+  const [editingReminder, setEditingReminder] = useState<Reminder | null>(null);
   const [title,       setTitle]      = useState('');
   const [remindAt,    setRemindAt]   = useState(defaultRemindAt);
   const [repeatType,  setRepeatType] = useState('none');
@@ -43,13 +44,36 @@ export default function ScheduleView() {
 
   useEffect(() => { load(); }, [load]);
 
-  async function handleAdd() {
+  function handleEdit(r: Reminder) {
+    setEditingReminder(r);
+    setTitle(r.title);
+    setRemindAt(r.remind_at);
+    setRepeatType(r.repeat_type);
+    setActionType(r.action_type);
+    setError(null);
+  }
+
+  function handleCancelEdit() {
+    setEditingReminder(null);
+    setTitle('');
+    setRemindAt(defaultRemindAt());
+    setRepeatType('none');
+    setActionType('none');
+    setError(null);
+  }
+
+  async function handleSave() {
     if (!title.trim()) { setError('請輸入提醒標題'); return; }
     if (!remindAt)     { setError('請選擇提醒時間'); return; }
     setError(null);
     setSubmitting(true);
     try {
-      await createReminder(title.trim(), remindAt, repeatType, actionType);
+      if (editingReminder) {
+        await updateReminder(editingReminder.id, title.trim(), remindAt, repeatType, actionType);
+        setEditingReminder(null);
+      } else {
+        await createReminder(title.trim(), remindAt, repeatType, actionType);
+      }
       setTitle('');
       setRemindAt(defaultRemindAt());
       setRepeatType('none');
@@ -63,7 +87,9 @@ export default function ScheduleView() {
   }
 
   async function handleDelete(id: number) {
+    if (!window.confirm('確定刪除此提醒？')) return;
     await deleteReminder(id);
+    if (editingReminder?.id === id) handleCancelEdit();
     await load();
   }
 
@@ -83,7 +109,7 @@ export default function ScheduleView() {
             {reminders.map(r => (
               <li
                 key={r.id}
-                className="px-4 py-3 border-b border-gray-800 hover:bg-gray-800/60 transition-colors"
+                className={`px-4 py-3 border-b border-gray-800 transition-colors hover:bg-gray-800/60 ${editingReminder?.id === r.id ? 'bg-indigo-900/30 border-l-2 border-l-indigo-500' : ''}`}
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex-1 min-w-0">
@@ -97,13 +123,22 @@ export default function ScheduleView() {
                       )}
                     </div>
                   </div>
-                  <button
-                    onClick={() => handleDelete(r.id)}
-                    className="text-gray-600 hover:text-red-400 transition-colors text-lg leading-none shrink-0 mt-0.5"
-                    title="刪除提醒"
-                  >
-                    ×
-                  </button>
+                  <div className="flex items-center gap-1 shrink-0 mt-0.5">
+                    <button
+                      onClick={() => handleEdit(r)}
+                      className="text-gray-600 hover:text-indigo-400 transition-colors text-sm px-1"
+                      title="編輯提醒"
+                    >
+                      ✏
+                    </button>
+                    <button
+                      onClick={() => handleDelete(r.id)}
+                      className="text-gray-600 hover:text-red-400 transition-colors text-lg leading-none"
+                      title="刪除提醒"
+                    >
+                      ×
+                    </button>
+                  </div>
                 </div>
               </li>
             ))}
@@ -111,9 +146,21 @@ export default function ScheduleView() {
         )}
       </div>
 
-      {/* 右欄：新增表單 */}
+      {/* 右欄：新增 / 編輯表單 */}
       <div className="flex-1 flex flex-col p-6 overflow-y-auto">
-        <h2 className="text-base font-semibold text-gray-200 mb-5">新增提醒</h2>
+        <div className="flex items-center gap-3 mb-5">
+          <h2 className="text-base font-semibold text-gray-200">
+            {editingReminder ? '編輯提醒' : '新增提醒'}
+          </h2>
+          {editingReminder && (
+            <button
+              onClick={handleCancelEdit}
+              className="text-xs text-gray-500 hover:text-gray-300 px-2 py-0.5 rounded border border-gray-700 hover:border-gray-500 transition-colors"
+            >
+              ← 取消編輯
+            </button>
+          )}
+        </div>
 
         <div className="flex flex-col gap-4 max-w-sm">
           {/* 標題 */}
@@ -125,7 +172,7 @@ export default function ScheduleView() {
               onChange={e => setTitle(e.target.value)}
               placeholder="提醒標題"
               className="w-full px-3 py-2 text-sm rounded bg-gray-800 border border-gray-700 text-gray-100 placeholder-gray-600 focus:outline-none focus:border-indigo-500"
-              onKeyDown={e => { if (e.key === 'Enter') handleAdd(); }}
+              onKeyDown={e => { if (e.key === 'Enter') handleSave(); }}
             />
           </div>
 
@@ -175,11 +222,13 @@ export default function ScheduleView() {
 
           {/* 送出 */}
           <button
-            onClick={handleAdd}
+            onClick={handleSave}
             disabled={submitting || !title.trim()}
             className="mt-1 px-4 py-2 text-sm rounded bg-indigo-600 text-white hover:bg-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
           >
-            {submitting ? '新增中…' : '新增提醒'}
+            {submitting
+              ? (editingReminder ? '儲存中…' : '新增中…')
+              : (editingReminder ? '儲存變更' : '新增提醒')}
           </button>
         </div>
 
