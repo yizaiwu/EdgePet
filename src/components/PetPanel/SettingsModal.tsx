@@ -61,6 +61,7 @@ export default function SettingsModal({ pet, onClose }: Props) {
   async function handleClearChat() {
     if (window.confirm('確定要清除所有對話紀錄嗎？此操作無法復原，且不影響進化進度計數。')) {
       await clearChatMessages();
+      window.dispatchEvent(new Event('chat:cleared'));
     }
   }
 

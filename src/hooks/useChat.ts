@@ -25,6 +25,13 @@ export function useChat(pet: Pet | null, onPetUpdated?: () => void) {
     getChatMessages().then(setMessages);
   }, []);
 
+  // 監聽設定頁「清除對話紀錄」事件
+  useEffect(() => {
+    const handler = () => setMessages([]);
+    window.addEventListener('chat:cleared', handler);
+    return () => window.removeEventListener('chat:cleared', handler);
+  }, []);
+
   const send = useCallback(async (text: string) => {
     if (!text.trim() || streaming || !petRef.current) return;
     const currentPet = petRef.current;
