@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import type { Pet } from '../../lib/types';
 import { getSetting, setSetting, updatePet, clearChatMessages } from '../../lib/db';
 import { reloadWorker } from '../../lib/ai';
+import { confirm } from '@tauri-apps/plugin-dialog';
 
 interface Props {
   pet: Pet;
@@ -59,7 +60,11 @@ export default function SettingsModal({ pet, onClose }: Props) {
   }
 
   async function handleClearChat() {
-    if (window.confirm('確定要清除所有對話紀錄嗎？此操作無法復原，且不影響進化進度計數。')) {
+    const ok = await confirm('確定要清除所有對話紀錄嗎？此操作無法復原，且不影響進化進度計數。', {
+      title: '清除對話紀錄',
+      kind: 'warning',
+    });
+    if (ok) {
       await clearChatMessages();
       window.dispatchEvent(new Event('chat:cleared'));
     }
