@@ -41,11 +41,15 @@ function buildSystemPrompt(pet: Pet, customPrompt: string, aiMode: string): stri
 
   if (aiMode === 'remote') {
     prompt +=
-      `\n\n如需用視覺化方式呼現數據（屬性比較、進化趨勢、統計圖表等），輸出以下格式：\n` +
+      `\n\n如需用視覺化方式呈現數據（屬性比較、進化趨勢、統計圖表等），輸出以下格式：\n` +
       `\`\`\`show-widget\n` +
-      `{"title":"圖表名稱","widget_code":"<svg width=\\"400\\" height=\\"200\\">...</svg>"}\n` +
+      `{"title":"圖表名稱","widget_code":"<svg width=\\"400\\" height=\\"200\\" xmlns=\\"http://www.w3.org/2000/svg\\">...</svg>"}\n` +
       `\`\`\`\n` +
-      `禁止引用任何外部 CDN，只能用純 SVG + inline CSS/JS。`;
+      `SVG 撰寫規則（務必遵守，否則樣式不生效）：\n` +
+      `1. CSS class 選擇器必須加 . 前綴：.box{fill:red} 不能寫成 box{fill:red}\n` +
+      `2. rx/ry 圓角用 SVG 屬性而非 CSS：<rect rx="5" /> 不能寫 rx:5 在 CSS 裡\n` +
+      `3. 禁止引用任何外部 CDN，只能用純 SVG + inline CSS/JS\n` +
+      `4. widget_code 必須是完整有效的 JSON 字串，不能截斷`;
   }
 
   return prompt;

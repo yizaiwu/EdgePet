@@ -73,6 +73,8 @@ export default function WidgetRenderer({ widgetCode }: Props) {
 
   useEffect(() => {
     const handler = (ev: MessageEvent) => {
+      // 只接受來自本 iframe 的訊息，防止多個 widget 互相干擾高度
+      if (ev.source !== iframeRef.current?.contentWindow) return;
       if (
         ev.data?.type === 'widget:resize' &&
         typeof ev.data.height === 'number'
