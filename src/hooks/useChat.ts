@@ -47,38 +47,52 @@ export function useChat(pet: Pet | null, onPetUpdated?: () => void) {
 
     let fullResponse = '';
 
-    await sendChat(
-      text,
-      history,
-      currentPet,
-      (chunk) => {
-        fullResponse += chunk;
-        setStreamText(fullResponse);
-      },
-      async () => {
-        setStreaming(false);
-        setStreamText('');
-        setStatusText('');
+    try {
+      await sendChat(
+        text,
+        history,
+        currentPet,
+        (chunk) => {
+          fullResponse += chunk;
+          setStreamText(fullResponse);
+        },
+        async () => {
+          setStreaming(false);
+          setStreamText('');
+          setStatusText('');
 
-        if (!fullResponse.trim()) return;
+          // 過濾 <think>...</think> 推理區塊（Qwen3 streaming 時標籤跨多個 chunk，單一 chunk regex 無法匹配）
+          const cleanResponse = fullResponse
+            .replace(/<think>[\s\S]*?<\/think>/g, '')
+            .trim();
 
-        // 過濾 <think>...</think> 推理區塊（Qwen3 streaming 時標籤跨多個 chunk，單一 chunk regex 無法匹配）
-        const cleanResponse = fullResponse.replace(/<think>[\s\S]*?<\/think>/g, '').trim();
-        if (!cleanResponse) return;
+          // 若回應為空（API 無輸出 / 模型只輸出思考 / 被截斷），顯示錯誤訊息防止靜默吃掉
+          const finalContent = cleanResponse || '[AI 未回應，請重試或檢查設定]';
 
-        // 儲存 AI 回應
-        const aiMsg = await addChatMessage('assistant', cleanResponse);
-        setMessages(prev => [...prev, aiMsg]);
+          // 儲存 AI 回應
+          const aiMsg = await addChatMessage('assistant', finalContent);
+          setMessages(prev => [...prev, aiMsg]);
 
-        // chat_count +1，重算 evo_progress
-        const newChatCount = currentPet.chat_count + 1;
-        const petWithNewCount = { ...currentPet, chat_count: newChatCount };
-        const newEvo = calcEvoProgress(petWithNewCount);
-        await updatePet({ chat_count: newChatCount, evo_progress: newEvo });
-        onPetUpdated?.();
-      },
-      (status) => setStatusText(status),
-    );
+          // chat_count +1，重算 evo_progress（僅非錯誤回應才計分）
+          if (cleanResponse) {
+            const newChatCount = currentPet.chat_count + 1;
+            const petWithNewCount = { ...currentPet, chat_count: newChatCount };
+            const newEvo = calcEvoProgress(petWithNewCount);
+            await updatePet({ chat_count: newChatCount, evo_progress: newEvo });
+            onPetUpdated?.();
+          }
+        },
+        (status) => setStatusText(status),
+      );
+    } catch (err) {
+      // 未預期的例外（如動態 import 失敗），確保 streaming 狀態一定恢復
+      setStreaming(false);
+      setStreamText('');
+      setStatusText('');
+      const errMsg = err instanceof Error ? err.message : String(err);
+      const errRecord = await addChatMessage('assistant', `[錯誤：${errMsg}]`);
+      setMessages(prev => [...prev, errRecord]);
+    }
   }, [streaming, onPetUpdated]);
 
   return { messages, input, setInput, send, streaming, streamText, statusText };
