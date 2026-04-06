@@ -27,9 +27,20 @@ interface Props {
  * 修正 AI 常見 SVG 錯誤：
  *  - CSS 內的 rx:N / ry:N 無單位數字補上 px（CSS Geometry Properties 要求 <length>）
  *    例：rx:6 → rx: 6px；SVG attribute rx="6" 則不受影響
+ *  - JSON 截斷修復：移除尾端殘破標籤，補上 </svg> 使 XML 合法可解析
  */
 function fixWidgetCode(code: string): string {
-  return code.replace(/\b(rx|ry)\s*:\s*(\d+(?:\.\d+)?)(?=\s*[;}\s])/g, '$1: $2px');
+  // 1. CSS rx/ry 補 px
+  let fixed = code.replace(/\b(rx|ry)\s*:\s*(\d+(?:\.\d+)?)(?=\s*[;}\s])/g, '$1: $2px');
+
+  // 2. SVG 截斷修復：JSON 超長被截斷時補上閉合標籤
+  if (fixed.includes('<svg') && !fixed.trimEnd().endsWith('</svg>')) {
+    // 移除尾端未閉合的殘破元素標籤（開了 < 但沒有 >）
+    fixed = fixed.replace(/<[^>]*$/, '');
+    fixed = fixed.trimEnd() + '</svg>';
+  }
+
+  return fixed;
 }
 
 function buildSrcdoc(widgetCode: string): string {
