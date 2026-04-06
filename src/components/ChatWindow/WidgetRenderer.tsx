@@ -33,7 +33,18 @@ function fixWidgetCode(code: string): string {
   // 1. CSS rx/ry 補 px
   let fixed = code.replace(/\b(rx|ry)\s*:\s*(\d+(?:\.\d+)?)(?=\s*[;}\s])/g, '$1: $2px');
 
-  // 2. SVG 截斷修復：JSON 超長被截斷時補上閉合標籤
+  // 2. 若 SVG 有 width/height 但無 viewBox，自動注入 viewBox 使圖表可等比縮放
+  fixed = fixed.replace(/<svg([^>]*)>/i, (match: string, attrs: string) => {
+    if (/viewBox/i.test(attrs)) return match;
+    const wm = /\bwidth=["']?(\d+(?:\.\d+)?)["']?/i.exec(attrs);
+    const hm = /\bheight=["']?(\d+(?:\.\d+)?)["']?/i.exec(attrs);
+    if (wm && hm) {
+      return match.replace('>', ` viewBox="0 0 ${wm[1]} ${hm[1]}">`);
+    }
+    return match;
+  });
+
+  // 3. SVG 截斷修復：JSON 超長被截斷時補上閉合標籤
   if (fixed.includes('<svg') && !fixed.trimEnd().endsWith('</svg>')) {
     // 移除尾端未閉合的殘破元素標籤（開了 < 但沒有 >）
     fixed = fixed.replace(/<[^>]*$/, '');
@@ -62,7 +73,7 @@ function buildSrcdoc(widgetCode: string): string {
     overflow: auto;        /* 內容超出就卷動，不被截斷 */
   }
   * { box-sizing: border-box; }
-  svg { display: block; } /* 移除 max-width 限制，保持原始大小 */
+  svg { display: block; max-width: 100%; height: auto; } /* 響應式縮放，防止寬度超出 iframe 被裁切 */
 </style>
 </head>
 <body>
