@@ -18,7 +18,8 @@ export function useReminderRunner() {
           if (openIds.current.has(r.id)) continue;
 
           // Tauri v2 label 只允許字母、數字、底線（禁止連字號）
-          const label = `reminder_${r.id}`;
+          // 加入時間戳確保每次都是全新 label，避免字窗關閉後重建同名 label 失敗
+          const label = `reminder_${r.id}_${Date.now()}`;
           // 使用完整 origin，確保開發與生產環境都能正確解析
           const origin = window.location.origin;
           const url = `${origin}/?popup=1&reminderId=${r.id}&reminderTitle=${encodeURIComponent(r.title)}`;

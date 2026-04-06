@@ -227,7 +227,8 @@ pub async fn dismiss_reminder(
     Ok(())
 }
 
-/// 貪睡提醒：snoozed_until = now + minutes
+/// 貢睢提醒：將 remind_at 更新為「現在 + minutes 分鐘」，清除 snoozed_until
+/// 這樣下次輪詢時間到就能正確重新觸發彈窗
 #[tauri::command]
 pub async fn snooze_reminder(
     db: tauri::State<'_, AppDb>,
@@ -235,15 +236,17 @@ pub async fn snooze_reminder(
     minutes: i64,
 ) -> Result<(), String> {
     let pool = &db.0;
-    let snoozed_until = (chrono::Local::now() + chrono::Duration::minutes(minutes))
+    let new_remind_at = (chrono::Local::now() + chrono::Duration::minutes(minutes))
         .format("%Y-%m-%dT%H:%M")
         .to_string();
-    sqlx::query("UPDATE reminders SET snoozed_until = ? WHERE id = ?")
-        .bind(&snoozed_until)
-        .bind(id)
-        .execute(pool)
-        .await
-        .map_err(|e| e.to_string())?;
+    sqlx::query(
+        "UPDATE reminders SET remind_at = ?, snoozed_until = NULL WHERE id = ?",
+    )
+    .bind(&new_remind_at)
+    .bind(id)
+    .execute(pool)
+    .await
+    .map_err(|e| e.to_string())?;
     Ok(())
 }
 
