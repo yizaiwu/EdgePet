@@ -3,6 +3,7 @@
  * 左欄：目前提醒列表；右欄：新增 / 編輯表單
  */
 import { useState, useEffect, useCallback } from 'react';
+import { confirm } from '@tauri-apps/plugin-dialog';
 import { getReminders, createReminder, updateReminder, deleteReminder } from '../../lib/db';
 import type { Reminder } from '../../lib/types';
 
@@ -87,7 +88,8 @@ export default function ScheduleView() {
   }
 
   async function handleDelete(id: number) {
-    if (!window.confirm('確定刪除此提醒？')) return;
+    const ok = await confirm('確定刪除此提醒？', { title: '刪除提醒', kind: 'warning' });
+    if (!ok) return;
     await deleteReminder(id);
     if (editingReminder?.id === id) handleCancelEdit();
     await load();

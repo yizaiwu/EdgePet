@@ -1,7 +1,7 @@
 {
   "identifier": "default",
   "description": "EdgePet default capability",
-  "windows": ["main", "reminder-*"],
+  "windows": ["main", "reminder_*"],
   "permissions": [
     "core:default",
     "core:window:allow-create",

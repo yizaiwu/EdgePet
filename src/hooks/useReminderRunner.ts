@@ -17,7 +17,8 @@ export function useReminderRunner() {
         for (const r of due) {
           if (openIds.current.has(r.id)) continue;
 
-          const label = `reminder-${r.id}`;
+          // Tauri v2 label 只允許字母、數字、底線（禁止連字號）
+          const label = `reminder_${r.id}`;
           // 使用完整 origin，確保開發與生產環境都能正確解析
           const origin = window.location.origin;
           const url = `${origin}/?popup=1&reminderId=${r.id}&reminderTitle=${encodeURIComponent(r.title)}`;
@@ -42,6 +43,7 @@ export function useReminderRunner() {
               openIds.current.delete(r.id);
             });
             win.once('tauri://error', () => {
+              console.warn('[ReminderRunner] 視窗錯誤:', r.id);
               openIds.current.delete(r.id);
             });
           } catch (winErr) {
