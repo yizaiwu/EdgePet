@@ -1,0 +1,148 @@
+SOFTWARE LICENSE AGREEMENT (NON-COMMERCIAL SOURCE AVAILABLE)
+Version 0.1 – DRAFT
+
+This Software License Agreement ("Agreement") applies to the software project currently known as "EdgePet" and all associated source code, binaries, documentation, and other materials (collectively, the "Software"), as provided by the copyright holder identified below ("Licensor").
+
+By accessing, downloading, installing, copying, or otherwise using the Software, you (“Licensee”) agree to be bound by the terms of this Agreement. If you do not agree to all of the terms, you must not use the Software.
+
+1. Definitions
+1.1 “Software” means the source code, object code, associated configuration files, assets, and documentation distributed by Licensor under this Agreement.
+
+1.2 “Non-Commercial Use” means any use that is not a Commercial Use. It includes personal, educational, academic, hobby, research, or internal evaluation purposes, where no direct or indirect commercial advantage or monetary compensation is received.
+
+1.3 “Commercial Use” means any use of the Software, in whole or in part, directly or indirectly:
+
+in exchange for payment or other consideration;
+
+in connection with providing services to third parties (including SaaS, hosting, consulting, or integration services);
+
+within or for the benefit of a business, company, organization, or government entity, regardless of whether the Software itself is sold.
+
+1.4 “Derivative Work” means any work that is based on or derived from the Software, including modifications, translations, adaptations, or any other changes to the Software.
+
+1.5 “Licensor” means the original author and copyright holder of the Software:
+
+Name: 乙仔(Yizai)
+Contact(X): https://x.com/Yizai_Wu
+
+2. Grant of License for Non-Commercial Use
+2.1 Subject to the terms of this Agreement, Licensor hereby grants Licensee a worldwide, non-exclusive, non-transferable, revocable license to:
+
+use the Software for Non-Commercial Use;
+
+view, study, and modify the source code to create Derivative Works for Non-Commercial Use;
+
+reproduce and redistribute the Software and Derivative Works for Non-Commercial Use only, provided that the conditions in Section 4 are satisfied.
+
+2.2 No rights are granted for any Commercial Use under this Agreement. Any Commercial Use requires a separate written commercial license agreement with Licensor (see Section 3).
+
+3. Commercial Use and Commercial License
+3.1 Commercial Use of the Software or any Derivative Work is not permitted under this Agreement.
+
+3.2 To obtain rights for Commercial Use, Licensee must enter into a separate written commercial license agreement with Licensor. Terms such as pricing, support, warranties, and additional rights will be defined in that separate agreement.
+
+3.3 For commercial licensing inquiries, please contact:
+
+Name: 乙仔(Yizai)
+Contact(X): https://x.com/Yizai_Wu
+
+3.4 Any Commercial Use without an executed commercial license agreement from Licensor is strictly prohibited and may constitute copyright infringement and/or breach of contract.
+
+4. Conditions for Redistribution and Derivative Works (Non-Commercial)
+If Licensee redistributes the Software or any Derivative Work for Non-Commercial Use, the following conditions apply:
+
+4.1 License Notice. Licensee must include a complete, unmodified copy of this Agreement in any distribution of the Software or Derivative Work.
+
+4.2 Source Availability.
+If Licensee publicly distributes a Derivative Work in any form (source or binary) for Non-Commercial Use, Licensee must make the corresponding source code of the Derivative Work reasonably and freely available (for example via a public repository URL) under the terms of this same Agreement.
+
+4.3 Attribution.
+Licensee must retain all original copyright, attribution, and notice files included with the Software, including a notice substantially in the following form:
+
+This project is based on EdgePet by 乙仔(Yizai), used under the Non-Commercial Source-Available License.
+For commercial licensing, contact 乙仔(Yizai).
+
+4.4 No Misrepresentation.
+Licensee must not misrepresent the origin of the Software. If Licensee modifies the Software, Licensee must clearly indicate that the work has been modified and must not present it as the original Software.
+
+4.5 No Additional Restrictions.
+Licensee may not impose additional restrictions on recipients that would limit their Non-Commercial rights under this Agreement.
+
+5. Intellectual Property and Ownership
+5.1 Ownership.
+The Software is licensed, not sold. Licensor retains all right, title, and interest in and to the Software, including all intellectual property rights, subject only to the limited licenses expressly granted in this Agreement.
+
+5.2 Third-Party Components.
+The Software may include or depend on third-party components that are licensed under separate terms (e.g., open source libraries). Such components are governed by their respective licenses, which may grant additional rights or impose additional obligations. Licensee is responsible for complying with all applicable third-party licenses.
+
+6. Prohibited Uses
+Without limiting any other restrictions in this Agreement, Licensee shall not:
+
+use the Software or any Derivative Work for Commercial Use without a separate commercial license from Licensor;
+
+sublicense, sell, lease, or otherwise transfer the Software for Commercial Use;
+
+remove or modify any copyright, trademark, or attribution notices;
+
+use the Software in violation of any applicable laws or regulations.
+
+7. Disclaimer of Warranty
+THE SOFTWARE IS PROVIDED “AS IS” AND “AS AVAILABLE” WITHOUT WARRANTY OF ANY KIND, WHETHER EXPRESS, IMPLIED, OR STATUTORY, INCLUDING BUT NOT LIMITED TO WARRANTIES OF TITLE, NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+
+LICENSOR DOES NOT WARRANT THAT THE SOFTWARE WILL BE ERROR-FREE, UNINTERRUPTED, SECURE, OR COMPATIBLE WITH ANY PARTICULAR SYSTEM OR ENVIRONMENT.
+
+8. Limitation of Liability
+TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, IN NO EVENT SHALL LICENSOR BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, EXEMPLARY, OR PUNITIVE DAMAGES, OR ANY LOSS OF PROFITS, REVENUE, DATA, OR GOODWILL, ARISING OUT OF OR IN CONNECTION WITH THE USE OR INABILITY TO USE THE SOFTWARE, EVEN IF LICENSOR HAS BEEN ADVISED OF THE POSSIBILITY OF SUCH DAMAGES.
+
+LICENSOR’S AGGREGATE LIABILITY FOR ANY CLAIMS ARISING OUT OF OR RELATING TO THIS AGREEMENT OR THE SOFTWARE SHALL NOT EXCEED ONE HUNDRED (100) USD OR THE AMOUNT ACTUALLY PAID BY LICENSEE TO LICENSOR FOR THE SOFTWARE, WHICHEVER IS GREATER.
+
+9. Indemnification
+Licensee agrees to indemnify, defend, and hold harmless Licensor from and against any and all claims, liabilities, damages, losses, and expenses (including reasonable attorneys’ fees) arising out of or in connection with:
+
+Licensee’s use of the Software;
+
+Licensee’s violation of this Agreement; or
+
+Licensee’s violation of any applicable law or third-party rights.
+
+10. Term and Termination
+10.1 This Agreement is effective upon Licensee’s first use of the Software and continues until terminated.
+
+10.2 Licensor may terminate this Agreement immediately upon notice if Licensee breaches any provision of this Agreement.
+
+10.3 Upon termination, all rights granted to Licensee under this Agreement shall immediately cease, and Licensee must:
+
+stop using the Software and any Derivative Works;
+
+destroy or permanently delete all copies of the Software and Derivative Works in Licensee’s possession or control, except to the extent retention is required by law.
+
+10.4 Sections that by their nature should survive termination (including but not limited to Sections 5, 7, 8, 9, 11, and 12) shall survive any termination of this Agreement.
+
+11. Governing Law and Dispute Resolution
+11.1 Governing Law.
+This Agreement shall be governed by and construed in accordance with the laws of Taiwan, R.O.C., without regard to its conflict of law principles.
+
+11.2 Dispute Resolution.
+Any dispute arising out of or relating to this Agreement or the Software shall first be attempted to be resolved amicably through good-faith negotiations. If the parties cannot resolve the dispute within thirty (30) days, the dispute shall be submitted to the competent courts located in Taiwan, R.O.C., which shall have exclusive jurisdiction.
+
+11.3 International Use.
+Licensee is responsible for complying with all local laws, regulations, and export control rules in the country where the Software is used.
+
+12. Miscellaneous
+12.1 Entire Agreement.
+This Agreement constitutes the entire agreement between Licensor and Licensee regarding the Software and supersedes all prior or contemporaneous understandings, whether written or oral.
+
+12.2 Amendments.
+Licensor may publish updated versions of this Agreement for future releases of the Software. Such changes will not retroactively modify the terms applicable to previously distributed versions, unless explicitly stated.
+
+12.3 Assignment.
+Licensee may not assign or transfer this Agreement or any rights hereunder without Licensor’s prior written consent. Licensor may freely assign this Agreement.
+
+12.4 Severability.
+If any provision of this Agreement is held to be invalid or unenforceable, the remaining provisions shall remain in full force and effect.
+
+12.5 No Waiver.
+Failure by Licensor to enforce any right or provision of this Agreement shall not be deemed a waiver of such right or provision.
+
+**Copyright © 2026 乙仔(Yizai)
+All rights reserved except as expressly granted in this Agreement.**
