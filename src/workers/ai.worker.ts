@@ -76,10 +76,8 @@ self.onmessage = async (e: MessageEvent) => {
           skip_prompt: true,
           skip_special_tokens: true,
           callback_function: (text: string) => {
-            // 過濾 <think>...</think> 推理區塊（Qwen3 可能輸出）
-            const filtered = text.replace(/<think>[\s\S]*?<\/think>/g, '');
-            if (filtered) {
-              self.postMessage({ type: 'chunk', text: filtered });
+            if (text) {
+              self.postMessage({ type: 'chunk', text });
             }
           },
         },

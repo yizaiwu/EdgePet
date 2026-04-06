@@ -61,26 +61,19 @@ export function useChat(pet: Pet | null, onPetUpdated?: () => void) {
           setStreamText('');
           setStatusText('');
 
-          // 過濾 <think>...</think> 推理區塊（Qwen3 streaming 時標籤跨多個 chunk，單一 chunk regex 無法匹配）
-          const cleanResponse = fullResponse
-            .replace(/<think>[\s\S]*?<\/think>/g, '')
-            .trim();
+          const trimmedResponse = fullResponse.trim();
+          if (!trimmedResponse) return; // AI 真的無任何輸出，不儲存空白訊息
 
-          // 若回應為空（API 無輸出 / 模型只輸出思考 / 被截斷），顯示錯誤訊息防止靜默吃掉
-          const finalContent = cleanResponse || '[AI 未回應，請重試或檢查設定]';
-
-          // 儲存 AI 回應
-          const aiMsg = await addChatMessage('assistant', finalContent);
+          // 儲存 AI 回應（保留 <think> 內容供前端渲染）
+          const aiMsg = await addChatMessage('assistant', trimmedResponse);
           setMessages(prev => [...prev, aiMsg]);
 
-          // chat_count +1，重算 evo_progress（僅非錯誤回應才計分）
-          if (cleanResponse) {
-            const newChatCount = currentPet.chat_count + 1;
-            const petWithNewCount = { ...currentPet, chat_count: newChatCount };
-            const newEvo = calcEvoProgress(petWithNewCount);
-            await updatePet({ chat_count: newChatCount, evo_progress: newEvo });
-            onPetUpdated?.();
-          }
+          // chat_count +1，重算 evo_progress
+          const newChatCount = currentPet.chat_count + 1;
+          const petWithNewCount = { ...currentPet, chat_count: newChatCount };
+          const newEvo = calcEvoProgress(petWithNewCount);
+          await updatePet({ chat_count: newChatCount, evo_progress: newEvo });
+          onPetUpdated?.();
         },
         (status) => setStatusText(status),
       );
